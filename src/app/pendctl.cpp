@@ -25,7 +25,7 @@
 // Usage:
 //   pendctl --mode MODE [--config config/pendctl.conf] [--set key=value ...]
 //
-// SIGINT/SIGTERM: the mode stops its loop, brakes, sets EN = 1 and still writes its logs. If that
+// SIGINT/SIGTERM/SIGHUP (a dropped ssh session): the mode stops its loop, brakes, sets EN = 1 and still writes its logs. If that
 // has not happened within 1 s, the watcher sets EN = 1 itself. Fatal signals: EN = 1 at once.
 
 #include <chrono>

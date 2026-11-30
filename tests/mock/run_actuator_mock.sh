@@ -129,6 +129,20 @@ en=$(sets $EN); check "A5 last EN write 1" 1 "${en: -1}"
 d=$(lastdir)
 check "A5 logs written" 1 "$([ -s "$d/data.csv" ] && [ -s "$d/rungs.csv" ] && [ -s "$d/reps.csv" ] && echo 1 || echo 0)"
 
+echo "== A7 SIGHUP during homing (a dropped ssh session): controlled stop, driver off, logs"
+reset_inputs; trace_start
+start
+waitfor 'Press Enter to HOME' 10
+sleep 0.5; say ""
+waitfor 'seeking the RIGHT' 5
+sleep 2; sudo pkill -HUP -x pendctl
+finish
+check "A7 exit 0" 0 "$RC"
+check "A7 finished" 1 "$(grep -c 'block finished' $OUT)"
+en=$(sets $EN); check "A7 last EN write 1" 1 "${en: -1}"
+d=$(lastdir)
+check "A7 logs written" 1 "$([ -s "$d/data.csv" ] && [ -s "$d/reps.csv" ] && echo 1 || echo 0)"
+
 echo "== A6 full homing (switches timed for 6104 usteps), READY states rung 1, s skips the speed, Enter ends"
 reset_inputs; trace_start
 start

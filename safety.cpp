@@ -23,6 +23,7 @@ sigset_t terminationSignals() {
     sigemptyset(&set);
     sigaddset(&set, SIGINT);
     sigaddset(&set, SIGTERM);
+    sigaddset(&set, SIGHUP);   // the controlling terminal went away (an ssh session over Wi-Fi dropped)
     return set;
 }
 
