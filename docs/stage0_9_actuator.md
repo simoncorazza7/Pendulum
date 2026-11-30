@@ -284,6 +284,29 @@ Streams at |v| ≤ 0.45 m/s:
 | Jolts shift the encoder mount or the belt. | Check them before. The first balance session afterwards reports the trim residual (`py/stage1_report.py balance`). |
 | The chirp excites the ~28 Hz mode. | Watch the encoder; `q` ends the stream. A rigid pendulum answers 28 Hz with only 0.3 counts at 10 m/s², so a large 28 Hz signal in the counts comes from the structure. |
 | The step mode flips (the old board's fault). | Homing's span check at every start; the touch audit (a flip makes the error huge). |
+
+## Results
+
+### B0, tool check (2026-11-23 11:11, `logs/2026-11-23T11-11-42_actuator`, commit `8d99033`)
+
+`./actuator.sh --set actuator.accels=2 --set actuator.reps=3` on the real rig (gpiochip4); Vref not entered.
+
+| Rep | Touch error | Peak a_cmd | Peak v | Max tracking | Swing at start | Worst loop lateness | Pendulum gain / residual | 28 Hz RMS |
+|---|---|---|---|---|---|---|---|---|
+| 1 | −1 µstep | 2.05 m/s² | 0.303 m/s | 0.51 mm | 0.07° | 0.01 ms | 95 % / 1.48 counts | 0.30 counts |
+| 2 | −1 µstep | 2.05 m/s² | 0.303 m/s | 0.51 mm | 0.38° | 0.02 ms | 95 % / 1.36 counts | 0.19 counts |
+| 3 | +1 µstep | 2.05 m/s² | 0.303 m/s | 0.51 mm | 0.30° | 0.01 ms | 95 % / 1.44 counts | 0.19 counts |
+
+- FINISHED; all three reps pass. Homing span 5930 µsteps (the new carriage: 5938–5939 on 11-02/04).
+- The step generator followed the commands within the 2 ms sample (best-fit delay 0.00 ms, mismatch ≤ 0.05 m/s²).
+- The pendulum fit matches the 0.10 input gain (93–103 %) and the simulated rig (96 %, 1.4–1.9 counts): the cart moved
+  as the step count says. 0 stall-guard trips.
+- The tool works on the rig. B1 (the ladder at 0.3 m/s) is next.
+
+**The rig Pi died later on 11-23** (no boot after the afternoon power-on; cause unknown; the card's own logs show a
+desktop shutdown at 11:17 whose final unmount never finished). Nothing in B0 points at it: the run ended FINISHED with
+the driver off at 11:12. A replacement Pi 4 runs on its own supply since 11-30. Before it goes on the board, check the
+board's 5 V and 3V3 with no Pi fitted (`docs/pcb_bringup.md` stages A and B); the blocks wait for that.
 | **The control loop stalls during a run.** The Axis keeps executing the last ACCELERATE command, so a 0.4 s stall at 10 m/s² adds 4 m/s. A 377 ms stall happened in the mock on 11-20 while the Pi was busy. The overrun check only acts after the stall. | **Stall guard** (`Axis::setCommandWatchdog`, on only in `--mode actuator`): with no new command for 20 ms the step thread, which keeps running during a stall, brakes the cart to standstill at the ladder's hardest acceleration. In the simulated rig a 0.4 s stall at 10 m/s² peaks at 0.40 m/s with the guard and 2.3 m/s without (`actuator_stall_guard_brakes_the_cart`). The late RUN then aborts, and `reps.csv` records each rep's worst loop lateness (`worst_late_ms`). A cap on the Axis maxSpeed was rejected: its acceleration taper would cut into the rungs. Also keep the Pi idle during blocks (no builds, no other SSH sessions). |
 | Slips on the way out and back cancel in the net touch error. | The one-way legs of B5b, and the pendulum fit of each leg. |
 
