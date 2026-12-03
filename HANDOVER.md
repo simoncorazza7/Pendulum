@@ -1,11 +1,13 @@
 # Pendel: handover
 
 For whoever picks up the rig next: where the project stands, what is open, and where everything is.
-Status as of **2026-11-20**. Items marked **TODO (handover)** still need input from the outgoing maintainer.
+Status as of **2026-11-30**. Items marked **TODO (handover)** still need input from the outgoing maintainer.
 List them with `grep -n "TODO (handover)" HANDOVER.md`, and delete each marker once it is filled in.
 
 - Every other document, and whether it is current or a dated record: [`docs/README.md`](docs/README.md).
-- The full history, run by run: the "Status" section of [`CLAUDE.md`](CLAUDE.md).
+- Every recorded run, and which document discusses it: [`docs/run_index.md`](docs/run_index.md).
+- The project's own words (c_bottom, hand-over, soft limit, …): [`docs/glossary.md`](docs/glossary.md).
+- The full history, session by session, to 2026-11-23: [`docs/status_log.md`](docs/status_log.md).
 
 ## 1. The project in short
 
@@ -23,7 +25,8 @@ List them with `grep -n "TODO (handover)" HANDOVER.md`, and delete each marker o
   The hardware also changed: a new carrier PCB, a new carriage and a reworked pivot.
 - **Today.** The rig catches the pendulum by hand and balances it for the full 60 s run limit. It swings the
   pendulum up and hands over to the balance controller. Both work with the controller on a PC. The next lever is
-  the actuator limits (Stage 0.9).
+  the actuator limits (Stage 0.9). The rig's Pi died on 2026-11-23. A replacement is set up, but it is not on the
+  board yet (§3.0), so nothing can run on the rig until it is fitted.
 
 ## 2. Start here
 
@@ -39,7 +42,8 @@ List them with `grep -n "TODO (handover)" HANDOVER.md`, and delete each marker o
    - §5: the software.
 4. `docs/02` §0–6 to set up a PC and reach the Pi. Then §7 (local runs) and §8 (remote runs).
 5. [`config/pendctl.conf`](config/pendctl.conf): every setting, with its unit and the reason for its value.
-6. Any topic note as needed, via [`docs/README.md`](docs/README.md).
+6. Any topic note as needed, via [`docs/README.md`](docs/README.md). Unfamiliar words:
+   [`docs/glossary.md`](docs/glossary.md).
 
 **First steps.** Steps 1–4 never move the cart.
 1. Get access (§6). Clone the `control-dev` branch (`docs/02` §4) and set up the Python environment (`docs/02` §5).
@@ -56,6 +60,24 @@ List them with `grep -n "TODO (handover)" HANDOVER.md`, and delete each marker o
 
 ## 3. Where things stand
 
+### 3.0 Read first: the rig's Pi
+
+The full account, the evidence and the checklist: [`docs/pi_failures.md`](docs/pi_failures.md).
+
+- **What happened.** On 2026-11-23 the rig's Pi did not boot after a power cut (red and green LEDs solid, display
+  dark, never on the network). A fresh card, the Pi alone on its own USB-C supply, and the bootloader-recovery card
+  all failed: the Pi is dead, the cause unknown. It is the second Pi lost in five weeks (the first: a probe on the
+  powered header, 2026-10-22). Its SD card's root filesystem was badly corrupted, the kind of damage hard power cuts
+  cause.
+- **Now.** A replacement Pi 4 was set up on 2026-11-30 on its own USB-C supply: `setup_pi.sh --rig`, `make` and
+  `make test` 114/114. It has a new SSH host key (`docs/02` §6.2). **It is not on the board yet.**
+- **Before it goes on the board,** measure the board with no Pi fitted: 5 V at C4 +, 3.3 V at R3's 3.3 V end, VMOT
+  at C5 + (black lead on J2's GND, never on the header; `docs/pcb_bringup.md` stages A and B). This needs a
+  multimeter. The board has not been measured since 2026-10-30.
+- **Until then** only steps 1–4 of "First steps" (§2) can be done. No rig run is possible.
+- **Data.** The card held 97 run folders that existed nowhere else. All were recovered and copied into `logs/` on
+  2026-11-26 (§5).
+
 ### 3.1 Shown on the rig
 
 | What | Result | Run (`logs/`) | Details |
@@ -65,18 +87,23 @@ List them with `grep -n "TODO (handover)" HANDOVER.md`, and delete each marker o
 | Remote balance: PID on a wired PC, 4 ticks (8 ms) of constant delay | 60 s at RMS θ 0.099°, as good as local; 172 907 replies, none lost | `2026-11-03T14-32-03_balance` | [`docs/remote.md`](docs/remote.md) |
 | Remote swing-up: pumping on the Pi, balance on the PC | 5 of 7 handed over; 2 balanced 30 s | `2026-11-03T15-32-17_balance` | [`docs/remote.md`](docs/remote.md) |
 | Stage 3b (cart loop with integral, hand-over speed gate), local swing-up | 6 of 7 handed over; 3 balanced 30 s | `2026-11-04T10-16-08_balance` | [`docs/stage3_cascade.md`](docs/stage3_cascade.md), "Rig sessions" |
+| Stage 3b, remote swing-up on the wired lab network | 4 of 4 hand-overs balanced 27–30 s | `2026-11-04T10-35-46`, `13-51-05`, `13-58-44` | `docs/stage3_cascade.md`, "Rig sessions 2026-11-04 (from 10:35) to 11-20" |
+| Stage 3b swing-up over 37 sessions (11-04 to 11-20), mostly remote | 71 of 85 runs handed over; 20 balanced 30 s, 29 ended within 2 s | listed in the note | `docs/stage3_cascade.md`, same section |
+| Stage 0.9 block B0 (tool check at the proven limits) | 3 reps at 2 m/s² and 0.3 m/s, all within ±1 µstep | `2026-11-23T11-11-42_actuator` | [`docs/stage0_9_actuator.md`](docs/stage0_9_actuator.md) |
 | Plant after the pivot rework | ω₀ 4.97 rad/s, b/J 0.054 1/s, Coulomb 0.168 rad/s² (now the config defaults) | `2026-11-02T15-43-11_encoder-log` | `docs/stage1_demo.md`, "Rebuild on the new PCB and carriage" |
 
 ### 3.2 Built, but not run on the rig
 
-- **The current defaults with hand catches or in remote mode.** Stage 3b is on by default, but it has run on the rig
-  in only one local swing-up session (`2026-11-04T10-16-08`). All 5 hand catches with the earlier P-only cart loop
-  ended at the soft limit. Stage 3b is the fix, but it is untested in hand catches.
+- **The current defaults with hand catches.** Stage 3b is on by default and has run in 37 swing-up sessions, but
+  never with hand catches (`./demo.sh`). All 5 hand catches with the earlier P-only cart loop ended at the soft
+  limit. Stage 3b is the fix, but it is untested there.
 - **Stage 0.9 actuator test** (`pendctl --mode actuator`, `./actuator.sh`, `py/actuator_report.py`). It was built
-  and tested on the PC on 2026-11-19 (commit `94de94c`). On 2026-11-20 it was built and tested on the Pi; one mock
-  test (A6) failed while the Pi was busy and must be rerun on an idle Pi. Nothing has moved the cart. Plan,
-  prerequisites, rig blocks and the latest status: [`docs/stage0_9_actuator.md`](docs/stage0_9_actuator.md) and
-  the `CLAUDE.md` Status log.
+  and tested on the PC on 2026-11-19 (commit `94de94c`). On 2026-11-20 it was built and tested on the Pi. Mock test
+  A6 then failed on loop stalls, which came from printing inside the real-time loop. Since 2026-11-23 a stall guard
+  is in, the printing runs in a separate thread, and the actuator and balance mock tests pass on the Pi (28/28
+  each; `make test` 114/114). On the rig only block B0 has run (2026-11-23, at the proven limits); the blocks that
+  push the limits have not. Plan, prerequisites, rig blocks and the latest status:
+  [`docs/stage0_9_actuator.md`](docs/stage0_9_actuator.md).
 - **Upright-offset estimate carried between catches** (`./offset_sim.sh`,
   [`docs/offset_estimator.md`](docs/offset_estimator.md)). In progress since 2026-11-19: simulation and log replay,
   plus a port into the Pi runtime (commit `5af4951`, off by default, `./offset.sh watch|apply`). On the Pi, `make
@@ -112,10 +139,18 @@ List them with `grep -n "TODO (handover)" HANDOVER.md`, and delete each marker o
    copes with up to about 1.5 counts; at 2.5 counts only 5–10 of 29 simulated hand-overs survive
    (`docs/stage3_cascade.md`). A possible fix is to estimate the offset online (`docs/01` §3.8, "State estimation").
    A first version runs on the Pi in watch mode, and is not yet judged on the rig (`docs/offset_estimator.md`).
-3. **The cart wanders while balancing after a swing-up.** It moved ±90–136 mm in `2026-11-04T10-16-08`, against
-   soft limits at ±0.15 m. The hand-over gate also ignores the cart position: one run was accepted at x = +68 mm
-   (`docs/01` §3.8).
-4. **The ~28 Hz vibration.** A mode at 28.1–28.6 Hz, cause unknown:
+3. **The swing-up speed gate lets through hand-overs it should refuse.** It evaluates the low-pass filtered angle,
+   about 16 ms old, which shifts the predicted cart speed by about 35 mm/s toward passing. Recomputed with the
+   current angle, 26 of 83 rig hand-overs were above the 70 mm/s limit, and 19 of those ended within 2 s: most of
+   the short balances. **Fixed in the code on 2026-11-30** (the gate now uses the current angle; PC tests 115/115),
+   not yet built on the Pi or run on the rig. In a closed-loop simulation the fix removes a few quick losses but
+   refuses about as many hand-overs, so run success changes by −3 to +5 points, within noise. It corrects the
+   gate; it does not by itself make swing-up reliable (`docs/stage3_cascade.md`, "Rig sessions 2026-11-04 (from
+   10:35) to 11-20").
+4. **The cart wanders while balancing after a swing-up.** Of the 42 swing-up balances from 11-04 to 11-20 that
+   lasted over 2 s, 18 still ended at a soft limit before 30 s, most after 4–11 s. The hand-over gate also ignores
+   the cart position: one run was accepted at x = +68 mm (`docs/01` §3.8).
+5. **The ~28 Hz vibration.** A mode at 28.1–28.6 Hz, cause unknown:
    - It stays at that frequency whatever the cart speed, so it is not the belt teeth or the step rate.
    - It does not ring when tapped with the motor off, so it is probably on the drive side
      (`docs/stage1_demo.md`, analysis of 2026-10-26).
@@ -124,11 +159,11 @@ List them with `grep -n "TODO (handover)" HANDOVER.md`, and delete each marker o
      swing-up.
    - It found none while balancing, where the velocity filter's cut-off (`ctrl.est_fc`) is 14 Hz. It was lowered
      from 20 Hz because the mode grew in some balance runs.
-5. **Gates B and C are open.**
+6. **Gates B and C are open.**
    - The Gate B report ([`docs/gateB_report.md`](docs/gateB_report.md)) is a draft waiting for 0.9. Its numbers
      use the original pivot and the 20 Hz filter.
    - Gate C needs `docs/stage1_report.md`, which was never written. Its data tool, `py/stage1_report.py`, exists.
-6. **Smaller loose ends.**
+7. **Smaller loose ends.**
    - GitHub's `main` branch is old and inconsistent: its Pi code speaks remote protocol v1, its `py/remote_ctrl.py`
      speaks v4. Use `control-dev` (`docs/02` §4.2).
    - The encoder reader once stalled for 7.3 ms during a fast spin. It was never explained
@@ -136,7 +171,14 @@ List them with `grep -n "TODO (handover)" HANDOVER.md`, and delete each marker o
    - `pendctl --mode remote-sim` with the reworked pivot's friction sticks the simulated rod: pass
      `--set plant.coulomb=0`. A 10-minute confirming run at `remote.delay_ticks` 4 is also still open
      (`docs/remote.md`, "Open").
-   - 16 places in `docs/01` and `docs/02` are marked "TODO / unverified".
+   - Remote mode from another network (PC at 10.128.110.x, 11-06 to 11-18) had round trips up to 28 ms against the
+     8 ms delay, and two balances ended on the link. The delay was never re-chosen for that network
+     (`docs/remote.md`).
+   - Something changed at the rig between 11-09 and 11-18: the track span shrank by about 8 µsteps and the swing-up
+     behaved differently. Nothing records what (`docs/stage3_cascade.md`).
+   - An encoder fault latches for the rest of the session: quit and restart (`docs/02` §10).
+   - 18 rig runs of 2026-10-13 to 11-03 are listed in `docs/run_index.md` but discussed in no note.
+   - 13 places in `docs/01` and `docs/02` are marked "TODO / unverified"; most need a measurement on the rig.
 
 ### 3.4 What was tried, and what it taught
 
@@ -157,10 +199,14 @@ List them with `grep -n "TODO (handover)" HANDOVER.md`, and delete each marker o
 - **A toothed idler would not cure the 28 Hz mode.** The spectrum has no belt-tooth line (`docs/stage1_demo.md`).
 - **v_max 0.4 m/s fails the soft-limit braking check** on this track (`docs/swingup_notes.md` §8).
 - **Evolved neural controllers rediscover the PID** and do not beat it (`docs/neuro_sim.md`).
-- **Three incidents set the safety rules in §4:**
+- **Remote mode is only as good as the network.** On the wired lab network it matched local control; from another
+  network the same delay was too short (`docs/remote.md`). Measure a new network before trusting it.
+- **Incidents behind the safety rules in §4:**
   - 2026-10-08: a stale binary moved the cart.
   - 2026-10-22: a probe on the powered 40-pin header killed the rig's Pi.
-  - A bench supply in constant-current mode at 2 A burned inductor L1 on the PCB (`docs/pcb_bringup.md`).
+  - 2026-10-22: a bench supply in constant-current mode at 2 A burned inductor L1 on the PCB (`docs/pcb_bringup.md`).
+  - 2026-11-23: the second Pi died after a power cut, cause unknown. Three weeks of runs existed only on its SD card
+    (`docs/pi_failures.md`).
 
 ### 3.5 Next steps (draft)
 
@@ -173,8 +219,9 @@ The draft follows the evidence above and a review of controller options on 2026-
    as the trim. Then add a Kalman filter on θ, θ̇ and the offset, with the commanded acceleration as a known input.
    Validate it offline on logged runs first. A first version is in progress: it estimates the offset during each
    balance and applies it as the trim at the next catch (`docs/offset_estimator.md`).
-3. **Swing-up: control the arrival.** Add the predicted cart position to the hand-over gate, and adapt
-   `swingup.e_ref` from run to run.
+3. **Swing-up: control the arrival.** The speed gate is fixed in the code (§3.3, item 3), but simulation expects
+   little from it on its own. Add the predicted cart position to the gate, and adapt `swingup.e_ref` from run to
+   run. On the rig, judge each change by the share of runs that balance 30 s (20 of 71 hand-overs before).
 4. **Remote mode: a state predictor on the PC** over the 4–6 commands in flight.
 5. **LQR/LQI as the building block.** MPC only after 0.9 has measured the real limits; re-run
    `py/headroom_study.py` first.
@@ -200,23 +247,25 @@ The full lists are "Safety first" in `docs/02`, §4.6 of `docs/01`, and the work
   for the pivot, "After a pivot change" in `docs/stage1_demo.md`.
 - **After anything unexpected, check that the motor driver is off.** `pinctrl get 24` must read high
   (`docs/02` §7.5).
+- **Protect the SD card.** When there is time, `sudo shutdown -h now` before the rocker switch. Copy the logs to the
+  PC after every session (`py/fetch_runs.py`), then run `py/run_index.py` (`docs/pi_failures.md`).
 
 ## 5. Where everything is
 
 | What | Where | Notes |
 |---|---|---|
 | Code, docs, config | GitHub `simoncorazza7/Pendulum`, branch `control-dev` | Private, on a personal account (§6). `main` is out of date. |
-| The Pi's copy | `pendel@pendel.local:~/Pendel-main` (git remote `pi`) | Updated only by `git push pi control-dev`. Its tree must stay clean. |
+| The Pi's copy | `pendel@pendel.local:~/Pendel-main` (git remote `pi`) | Updated only by `git push pi control-dev`. Its tree must stay clean. On the replacement Pi since 2026-11-30 (§3.0); its new SSH host key is in `docs/02` §6.2. |
 | Settings | `config/pendctl.conf` | `--set key=value` overrides a key for one run (`docs/02` §9). |
-| Run logs | `logs/`, **not in git**: about 1 GB of runs and studies | Rig runs are written on the Pi and copied to the PC with `py/fetch_runs.py`. The October runs were recorded on the Pi that died on 2026-10-22, so the PC copy may be the only one. **TODO (handover):** archive location. |
+| Run logs | `logs/`, **not in git**: about 1 GB of runs and studies | Rig runs are written on the Pi and copied to the PC with `py/fetch_runs.py`. The October runs were recorded on the Pi that died on 2026-10-22, so the PC copy may be the only one. Another 97 run folders (1.1 GB; the 2026-10-30 pcb-test-C report and the balance sessions of 2026-11-02 to 11-18) were recovered from the failed Pi's card on 2026-11-23. They are in `logs/` since 2026-11-26 (copied; the originals stay in `sdcard-check\recovered-logs` beside the repo). What each run is: [`docs/run_index.md`](docs/run_index.md), regenerated by `py/run_index.py`. **TODO (handover):** archive location. |
 | Bachelor thesis (German) | PDF in the folder above the repo, not in git | Summary: `docs/thesis_notes.md`. **TODO (handover):** where a successor gets it. |
 | CAD and datasheets | `cad/` in the folder above the repo, not in git | `cad/README.md`, `docs/parts_reference.md`. **TODO (handover):** move into the repo or onto a shared drive. |
-| PCB design | `pcb/` (KiCad) | No schematic PDF, Gerbers or BOM exported yet. **TODO (handover).** |
+| PCB design | `pcb/` (KiCad 10) | Exports (schematic PDF, BOM, layout PDF, Gerbers, drill file) are in `pcb/export/`, made on 2026-11-23 (`pcb/export/README.md`). KiCad 9 cannot open the design. |
 | Browser simulator | `pendulum-lab.html` in the folder above the repo, not in git | One-file cart-pole sim with a force or stepper actuator; it can load `config/pendctl.conf`. **TODO (handover):** move into the repo. |
-| ML course built around the rig | `ml-first-principles/` in the folder above the repo | Its own git repo, with no remote. **TODO (handover):** decide whether it is part of the handover. |
+| ML course (the outgoing maintainer's own) | `ml-first-principles/` in the folder above the repo | A personal project built around the rig, in its own git repo with no remote, kept private on purpose. Not part of the handover. |
 | Explainer of the ENS³ paper (Pasemann 1998) | A Claude Docs document on the outgoing maintainer's account | Nobody else can open it, and it has suggested edits pending. **TODO (handover):** export it into `docs/`. |
 | Original thesis code | https://github.com/lzprograms/Pendel (git remote `upstream`) | Read only; pushing there is disabled on purpose. |
-| Image of the rig Pi's SD card | None yet | **TODO (handover).** A fresh Pi can be set up with `setup_pi.sh --rig` (`docs/02` §6.6). |
+| Image of the rig Pi's SD card | None usable | A raw image of the failed card (2026-11-23) is in `sdcard-check\` beside the repo, but its root filesystem is corrupt: it is evidence, not a restore image. It holds the old Pi's SSH host keys, so keep it private. **TODO (handover):** image the replacement Pi's card once it is set up. A fresh Pi can be set up with `setup_pi.sh --rig` (`docs/02` §6.6). |
 
 ## 6. Access and people
 
@@ -225,7 +274,7 @@ The full lists are "Safety first" in `docs/02`, §4.6 of `docs/01`, and the work
 | GitHub repository | Private, owned by a personal account. Only the owner can add people. | Transfer it to the lab's organisation, or give the supervisor admin rights. |
 | Pi login | Host `pendel`, user `pendel`. The password is deliberately not in the repo. | **TODO (handover):** record who holds it. |
 | SSH keys | The outgoing maintainer's PC key is in the Pi's `~/.ssh/authorized_keys`. | Newcomers add their own key (`docs/02` §6.3). Remove the outgoing key. |
-| Network | Lab LAN with DHCP, so the address changes (seen at .100–.102). Use `pendel.local`, which resolves from PowerShell but not from Git Bash. | — |
+| Network | Lab LAN with DHCP, so the address changes (seen at .100–.102). Use `pendel.local`, which resolves from PowerShell but not from Git Bash. From 2026-11-06 to 11-18 the remote PC was on another network (10.128.110.x). | **TODO (handover):** which network and PC that was. |
 | Supervisor, owner of the rig | **TODO (handover)** | |
 | Lab: room, keys, hours, who to ask | **TODO (handover)** | |
 
@@ -233,22 +282,29 @@ The full lists are "Safety first" in `docs/02`, §4.6 of `docs/01`, and the work
 
 For the outgoing maintainer. Delete this section when every box is ticked.
 
-- [ ] Commit and push `control-dev`. As of 2026-11-20, several commits are not on GitHub
-      (`git log origin/control-dev..` lists them), and work in progress is not committed (`git status`).
-- [ ] Archive `logs/` where the lab keeps data, and fill in §5.
-- [ ] Move or hand over `cad/`, `pendulum-lab.html`, the thesis PDF and `ml-first-principles/`; fill in §5.
+- [ ] Get the rig a working Pi (§3.0). Done: the replacement is set up and tested on its own supply (2026-11-30).
+      Left: measure the board's rails with a multimeter (`docs/pcb_bringup.md` stages A and B), then fit it and run
+      PCB stage C (`docs/pi_failures.md` §4).
+- [ ] Commit and push `control-dev` once more at the end. On 2026-11-24 everything was pushed (up to `6f7a5ba`);
+      `git log origin/control-dev..` and `git status` show anything newer.
+- [ ] Archive `logs/` where the lab keeps data (it includes the logs recovered from the failed Pi's card), and fill
+      in §5.
+- [ ] Move or hand over `cad/`, `pendulum-lab.html` and the thesis PDF; fill in §5.
 - [ ] Export the ENS³ explainer into `docs/`. Accept or reject its pending suggestions first.
 - [ ] Transfer the GitHub repository or add an admin. Record who holds the Pi password. Remove your SSH key from
       the Pi.
-- [ ] Image the rig Pi's SD card, and record where the image is.
+- [ ] Image the replacement Pi's SD card once it is set up, and record where the image is.
 - [ ] Add photos to `docs/img/`:
   - the rig from the front, with +x, LEFT and RIGHT marked;
   - the PCB, with the powered test points circled;
   - the power path, with the rocker switch.
 - [ ] Record a short video of one full session: power on, SSH, `./demo.sh`, a catch, stop, fetch the logs.
-- [ ] Export the PCB: schematic PDF, Gerbers, BOM.
-- [ ] Write rig sessions after 2026-11-04 into their topic notes, not only into the `CLAUDE.md` Status log.
-- [ ] Make `CLAUDE.md` work for the next person. Today it names one person as the one who gives the go for every
-      run and who sets the scope.
+- [x] Export the PCB: schematic PDF, Gerbers, BOM (`pcb/export/`, 2026-11-23).
+- [x] Write the rig sessions of 2026-11-02 to 11-20 into their topic notes (2026-11-30). Write later sessions into
+      their topic notes too, with one dated line in `docs/status_log.md`.
+- [ ] Say what the 2026-11-04 to 11-18 sessions were for, which PC and network the remote runs used, and what
+      changed at the rig between 11-09 and 11-18 (the TODOs in `docs/stage3_cascade.md`).
+- [x] Make `CLAUDE.md` work for the next person (2026-11-30): operator-neutral, with "the operator" and "the
+      maintainer" as roles; its run-by-run log moved unchanged to `docs/status_log.md`.
 - [ ] Fill in every **TODO (handover)** in this file, and confirm §3.5.
 - [ ] Run one supervised `./demo.sh` session together with the successor.

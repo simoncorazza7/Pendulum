@@ -393,7 +393,7 @@ and not yet checked; "derived" means computed from measured values.
 
 | Quantity | Value | Status | Source |
 |---|---|---|---|
-| $\omega_0$ (`plant.w0`) | 4.97 rad/s ($T_0$ = 1.264 s) | measured 2026-11-02 (free decay after the support-bearing fix) | `config/pendctl.conf:62`, `CLAUDE.md` Status |
+| $\omega_0$ (`plant.w0`) | 4.97 rad/s ($T_0$ = 1.264 s) | measured 2026-11-02 (free decay after the support-bearing fix) | `config/pendctl.conf:62`, `docs/status_log.md` |
 | $\beta = b/J$ (`plant.bJ`) | 0.054 1/s | measured (envelope fit, same recording) | `config/pendctl.conf:63` |
 | $\gamma_c$ (`plant.coulomb`) | 0.168 rad/s² (stiction band about ±2.6 counts) | measured, same recording | `config/pendctl.conf:64` |
 | Same three, old pivot | 4.931 rad/s, 0.024 1/s, 0.0117 rad/s² | measured 2026-10-09, superseded | `docs/stage0_6_7_10_results.md` |
@@ -414,8 +414,9 @@ and not yet checked; "derived" means computed from measured values.
 > would.
 
 > ⚠️ TODO / unverified: the switch span in the config (6104 µsteps) is still the old carriage's. The rig has
-> measured 5938–5939 µsteps since 2026-11-02, which passes the ±5 % homing check but has not been written back
-> (`docs/stage1_demo.md`, "After a mechanical rebuild", step 5).
+> measured 5938–5941 µsteps from 2026-11-02 to 11-09 and 5930–5935 from 11-18 (`docs/run_index.md`), which passes
+> the ±5 % homing check but has not been written back (`docs/stage1_demo.md`, "After a mechanical rebuild",
+> step 5). Why it shrank by about 8 µsteps is not recorded (`docs/stage3_cascade.md`).
 
 **Coulomb friction.** Since the 2026-11-02 support bearing, dry friction dominates the pivot (14× the old value).
 It does not change the linear analysis, but it creates a stiction band of a few counts around any rest position.
@@ -705,9 +706,10 @@ In balance mode (`./demo.sh`, `./remote.sh`, `./swingup.sh`) the limits are `bal
 only by the sensors-only shadow mode) in `rt::sessionFrom` (`src/runtime/params.cpp:146-152`).
 
 > ⚠️ TODO / unverified: Stage 0.9 (actuator capability: reliable maximum acceleration and speed, step-loss limits,
-> effective actuator delay) is still open (`CLAUDE.md`; `docs/gateB_report.md` marks it PENDING). The limits of
-> 2 m/s² and 0.3 m/s are deliberately reduced first-catch values, not 50–70 % of measured maxima as the brief
-> intends.
+> effective actuator delay) is still open (`docs/stage0_9_actuator.md`; `docs/gateB_report.md` marks it PENDING).
+> Only block B0, the tool check at the proven 2 m/s² and 0.3 m/s, has run (2026-11-23, 3 reps within ±1 µstep).
+> The limits of 2 m/s² and 0.3 m/s are deliberately reduced first-catch values, not 50–70 % of measured maxima as
+> the brief intends.
 
 ### 3.4 The outer cart loop (cascade, Stage 3/3b)
 
@@ -914,7 +916,7 @@ with the per-tick cost of 2.1° in `docs/remote.md`. The loop would go unstable 
 
 1. **Less phase margin, slower decay of disturbances.** At the configured $N$ = 4, the phase margin drops from 46°
    to 37°. Catches and balancing still work (the rig balanced 60 s remotely at RMS 0.10°, as good as local:
-   `CLAUDE.md`, 2026-11-03), but the loop rings more after a disturbance.
+   `docs/status_log.md`, 2026-11-03), but the loop rings more after a disturbance.
 2. **Less tolerance for gain errors.** The upper gain margin shrinks from 5.0 to 3.0. Anything that scales the
    loop gain (a wrong steps-per-metre, a step-mode change: half step instead of 1/8 multiplies the physical
    acceleration by 4) is less forgiving in remote mode. The homing span check catches a wrong step mode before the
@@ -932,7 +934,7 @@ with the per-tick cost of 2.1° in `docs/remote.md`. The loop would go unstable 
 
    $$ N = \min\lbrace n : \text{RTT}_\text{max} < nT_s - 0.1\ \text{ms} \rbrace + 1 . $$
 
-Measured round trips (Pi sample → PC → reply at the Pi; `docs/remote.md`, `CLAUDE.md`):
+Measured round trips (Pi sample → PC → reply at the Pi; `docs/remote.md`, `docs/status_log.md`):
 
 | Link | p50 | p99.9 | Max | Notes |
 |---|---|---|---|---|
@@ -995,7 +997,7 @@ $\lvert\theta + \dot\theta/\omega_0\rvert$ < 5° and the predicted cart speed af
 $\lvert v + (g/\omega_0)(\theta + \dot\theta/\omega_0)\rvert$ < 0.07 m/s, and removes the energy again at the end.
 Details and rig results: `docs/swingup_notes.md`, `docs/stage3_cascade.md` ("Stage 3b"). **Open:** the hand-over
 gate ignores the cart position (a run was accepted at $x$ = +68 mm), and the cart still wanders ±90–136 mm while
-balancing after a swing-up (`CLAUDE.md`, last Status entry).
+balancing after a swing-up (`docs/stage3_cascade.md`, "Rig sessions").
 
 **Rail-limit handling: partly built.** What exists: soft limits with a braking distance (§3.5), limit-switch aborts,
 homing with a span check, the step-loss audit at every re-centre, and the outer loop, which keeps the cart near the
@@ -1097,8 +1099,9 @@ sub-count precision (`docs/stage0_7_0_10_fits.md`).
 | Microstepping | MS1 = MS2 = 1 (driven by the Pi), MS3 not connected (held low inside the A4988): **1/8 step**, 1600 µsteps/rev | `axis.cpp:356-357`, `docs/pcb_bringup.md` |
 | Drive train | GT2 belt, 60-tooth pulley: 120 mm/rev → **13 333 µsteps/m** | `docs/thesis_notes.md` |
 
-> ⚠️ TODO / unverified: the A4988's Vref (current limit) has not been recorded in the repo. `pcb-test` stage C asks
-> for it; only stage C was logged (2026-10-30), and that log is not in this repo.
+> ⚠️ TODO / unverified: the A4988's Vref (current limit) has never been recorded. `pcb-test` stage C asks for it,
+> but the only stage C report (`logs/2026-10-30T14-01-07_pcb-test-C/report.txt`, recovered from the failed Pi's
+> card) has it as "SKIP, not measured". Measure it before the Stage 0.9 blocks (`docs/stage0_9_actuator.md`).
 
 **There is no PWM from the Pi.** A stepper is commanded by **pulses**, not by a duty cycle. Each rising edge on STEP
 advances the motor by one microstep, in the direction set by DIR; ~ENABLE low turns the driver on. The only PWM in
@@ -1154,7 +1157,7 @@ From `docs/pcb_bringup.md` ("The board"). Consequences:
 
 > ⚠️ TODO / unverified: the repo does not say where exactly the rocker switch sits in the wiring of the new PCB
 > (before J2 is assumed above), whether the fitted fuses are slow-blow, or whether the motor-only switch that
-> `CLAUDE.md` planned ("a motor-only switch (+ bulk cap at VMOT) before the aggressive 0.9 runs") has been
+> `docs/status_log.md` planned ("a motor-only switch (+ bulk cap at VMOT) before the aggressive 0.9 runs") has been
 > installed.
 
 ### 4.4 The carrier PCB
@@ -1586,6 +1589,9 @@ re-applied to old data. On the PC, `py/remote_ctrl.py` writes `logs/<time>_remot
 ## 6. Glossary and references
 
 ### 6.1 Glossary
+
+General terms. The project's own words (c_bottom, hand-over, soft limit, the stages, the run folders, …) are in
+[`glossary.md`](glossary.md).
 
 | Term | Meaning |
 |---|---|

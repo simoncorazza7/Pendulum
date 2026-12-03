@@ -20,7 +20,7 @@ and 2 touches the rig.
 
 | File | What it is |
 |---|---|
-| `CLAUDE.md` | rules, conventions, hardware facts and the current status, condensed |
+| `CLAUDE.md` | rules, conventions, hardware facts and a short status, for Claude Code sessions |
 | `docs/explainer.md` | overview of the rig and how the balance control works |
 | `docs/stage1_demo.md` | how a balance session runs, and the results so far |
 | `config/pendctl.conf` | every setting, with units and reasons in the comments |
@@ -50,6 +50,10 @@ To run the Python tools, install Python 3.14 (the version `py/requirements.txt` 
 
 Use PowerShell: Git Bash can't resolve `pendel.local`.
 
+**Which machine am I on?** The prompt `PS C:\...>` is your PC; `pendel@pendel:~ $` is the Pi (after `ssh`; `exit`
+returns). Everything below is typed on the PC unless it says otherwise. `git remote` and `git push` are always PC
+commands.
+
 1. **Make Git use Windows' SSH, and make a key:**
    ```
    git config --global core.sshCommand "C:/Windows/System32/OpenSSH/ssh.exe"
@@ -59,10 +63,28 @@ Use PowerShell: Git Bash can't resolve `pendel.local`.
    ```
    type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh pendel@pendel.local "mkdir -p ~/.ssh && chmod 700 ~/.ssh && tr -d '\r' >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"
    ```
-   - Accept the fingerprint only if it is `SHA256:+/uYSPx4f31bInTJd3Lgdp3Fgh76LSaEVURRtlaBABE` (ED25519; the
-     replacement Pi since 2026-10-23).
+   - Accept the fingerprint only if it is `SHA256:pCGGP1Ox2P5+4g0XUuzbphNK/RjUOrrL7iTAvbRg5iI` (ED25519; the Pi set
+     up on 2026-11-30, `pi_failures.md`). A re-flashed card or another Pi has a new one: check it on the Pi itself
+     (`02` §6.2).
    - Check: `ssh pendel@pendel.local hostname` prints `pendel` without asking for a password.
-3. **Add the Pi as a second place to push to:** `git remote add pi pendel@pendel.local:Pendel-main`.
+3. **Add the Pi as a second place to push to**, on the PC in the repo folder, not in an ssh session on the Pi. Look
+   first: `git remote -v` probably lists `pi` already. If not:
+   `git remote add pi pendel@pendel.local:Pendel-main`.
+
+### A new or re-flashed Pi: set it up before the first push
+
+The push needs a git repository at `~/Pendel-main` on the Pi, and `make` needs libgpiod there. A fresh card has
+neither; `setup_pi.sh` (in this repo) creates both. Full steps, what the script does, and the errors seen the first
+time: `02` §6.7.
+
+1. PC: if your PC knew an earlier Pi, `ssh-keygen -R pendel.local`. Check the new fingerprint on the Pi itself,
+   then install your key (above).
+2. PC, in the repo folder: `scp setup_pi.sh pendel@pendel.local:` (it lands in the Pi's home folder, not in
+   `~/Pendel-main`).
+3. Pi (`ssh -t pendel@pendel.local`): `bash setup_pi.sh --check --rig` (report only; `--rig` is needed because the
+   hostname is `pendel`), then `bash setup_pi.sh --rig` and type `yes`. It uses `sudo`: type the password yourself.
+   Reboot if it asks; then `pinctrl get 24` must show `op` `dh`.
+4. PC: `git push pi control-dev`, then build and test as below.
 
 ### Look at files and logs on the Pi
 
@@ -96,6 +118,10 @@ what changed.
 | push rejected: `Working directory has unstaged changes` | someone edited files on the Pi | stop; look at `git status` on the Pi first; don't force |
 | `Could not resolve hostname pendel.local` | Pi off or elsewhere, or you're in Git Bash | use PowerShell; check cable and power; use the Pi's IP address |
 | `Permission denied (publickey)` | your key isn't on the Pi | repeat "Put the key on the Pi" |
+| `pendel@pendel.local's password:` every time | the same: no key on this Pi yet (a new card has none) | repeat "Put the key on the Pi" |
+| `fatal: not a git repository` after `git remote add pi …` | you typed it on the Pi (prompt `pendel@pendel:~ $`) | `exit`; type it on the PC, in the repo folder |
+| push: `fatal: 'Pendel-main' does not appear to be a git repository` | the Pi has no repository at `~/Pendel-main` (new or re-flashed card) | "A new or re-flashed Pi" above |
+| `make` on the Pi: `gpiod.h: No such file or directory` | libgpiod isn't installed (`setup_pi.sh` not run on this card); nothing moved | "A new or re-flashed Pi" above, then `make && make test` again |
 | `REMOTE HOST IDENTIFICATION HAS CHANGED` | another machine answers to that name, or your PC still remembers the Pi replaced on 2026-10-23 | stop; check the fingerprint on the Pi itself (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`), then `ssh-keygen -R pendel.local` |
 | the build fails on the Pi | the pushed code doesn't compile | fix, commit, push again; never run an old build |
 

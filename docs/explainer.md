@@ -4,7 +4,7 @@ A self-contained explainer of what we are building, why it works, how the softwa
 each step of the plan exists. Numbers are the measured ones (status 2026-10-12). Details and evidence live
 in the step documents linked throughout; this file ties them together.
 
-> Later changes (`CLAUDE.md`, Status): the velocity filter moved to 14 Hz (2026-10-14); the pivot was rebuilt on
+> Later changes (`docs/status_log.md`): the velocity filter moved to 14 Hz (2026-10-14); the pivot was rebuilt on
 > 2026-11-02 (ω₀ 4.97 rad/s, b/J 0.054 1/s, Coulomb 0.168 rad/s²; the same design now gives Kp 62.78, Ki 97.51,
 > Kd 6.492); the swing-up, the remote mode and the Stage 3/3b cart loop were added. Current values:
 > `config/pendctl.conf` and `docs/01_theory_and_technical_reference.md`.

@@ -329,9 +329,22 @@ later command, write `.venv/bin/python` and forward slashes.
 **The Pi does not use this environment.** It runs only standard-library Python scripts with its system `python3`
 (3.11). Analysis and plotting happen on the PC.
 
-> ⚠️ TODO / unverified: the C++ unit tests can also run on the PC (`bash tests/unit/run_pc.sh`), but that needs
-> `clang++` with the Microsoft C++ standard library, and the repo does not document how it was installed. On the Pi,
-> `make test` runs the same tests (§6.6).
+**C++ unit tests on the PC (optional).** `bash tests/unit/run_pc.sh` (in Git Bash) builds and runs the portable
+unit tests with `clang++` targeting the Microsoft C++ library; on the Pi, `make test` runs the same tests (§6.6).
+The development PC has (checked 2026-11-30):
+- LLVM 22.1.2, installed with winget (`LLVM.LLVM`), in `C:\Program Files\LLVM\bin` on the PATH;
+- Visual Studio Build Tools 2022 (17.14) with the "Desktop development with C++" workload: MSVC 14.44 and the
+  Windows SDK 10.0.26100. `clang++` finds them by itself.
+
+To set up the same on another PC (PowerShell):
+
+```powershell
+winget install --id LLVM.LLVM
+winget install --id Microsoft.VisualStudio.2022.BuildTools --override "--quiet --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+```
+
+Then open a new window and check with `clang++ --version`. If it is not found, add `C:\Program Files\LLVM\bin` to
+the PATH (the LLVM installer does not always do it).
 
 ---
 
@@ -347,6 +360,16 @@ home folder).
   - For about the first second after power-on the motor driver is enabled and the motor holds, before the boot
     settings switch it off (`docs/pcb_bringup.md`, review finding 1). Nothing moves; this is expected.
   - Before switching on: nothing on the track, nobody touching the belt.
+  - **Switching off.** The rocker cuts the Pi's power while it may be writing to its SD card, and repeated hard cuts
+    corrupt the card (`docs/pi_failures.md`). When there is time, shut the Pi down first, then wait until its green
+    LED has stopped flashing (about 10 s) before the rocker:
+
+    ```bash
+    # Pi (bash)
+    sudo shutdown -h now
+    ```
+
+    In an emergency, use the rocker at once.
 - **Network.** The Pi is wired (Ethernet) to the lab network and gets its address from DHCP. Your PC must be on the
   same network: wired for remote mode (§8), Wi-Fi is fine for logging in.
 
@@ -359,9 +382,10 @@ SSH opens a terminal on the Pi from your PC.
 ssh pendel@pendel.local
 ```
 
-1. The first time, SSH shows the Pi's **host key fingerprint** and asks whether to continue. The replacement Pi
-   fitted on 2026-10-23 has the ED25519 fingerprint `SHA256:+/uYSPx4f31bInTJd3Lgdp3Fgh76LSaEVURRtlaBABE`
-   (`CLAUDE.md`). Type `yes` only if it matches.
+1. The first time, SSH shows the Pi's **host key fingerprint** and asks whether to continue. The Pi set up on
+   2026-11-30 has the ED25519 fingerprint `SHA256:pCGGP1Ox2P5+4g0XUuzbphNK/RjUOrrL7iTAvbRg5iI` (the Pi of 2026-10-23
+   to 11-23 had `SHA256:+/uYSPx4f31bInTJd3Lgdp3Fgh76LSaEVURRtlaBABE`; `docs/pi_failures.md`). Type `yes` only if it
+   matches. A re-flashed card gets a new key too.
 2. Type the Pi's password. Nothing appears while you type; that is normal.
 3. The prompt changes to `pendel@pendel:~ $`. You are now on the Pi. `exit` returns to your PC.
 
@@ -460,15 +484,123 @@ ssh pendel@pendel.local "cd ~/Pendel-main && make && make test"
 - Push to GitHub only finished, tested work: it is the shared copy.
 - Pushing to `pi` changes what the rig runs: run `make test` there before the next run on the rig.
 
-**A freshly imaged Pi.** `setup_pi.sh`, run on that Pi:
+**A freshly imaged Pi** has none of this yet: no repository to push to, and no libgpiod to build with. Run
+`setup_pi.sh` on it first (§6.7). A push to a Pi without its repository fails with
+`fatal: 'Pendel-main' does not appear to be a git repository`, and `make` on a Pi without libgpiod fails with
+`gpiod.h: No such file or directory`.
 
-- installs `g++ make git libgpiod-dev gpiod`;
-- adds `gpio=24=op,dh` to `/boot/firmware/config.txt`, which holds the driver off from boot;
-- creates the repository.
+### 6.7 A fresh Pi, step by step
 
-`bash setup_pi.sh --check` only reports. It needs Raspberry Pi OS **bookworm, 32-bit (armhf)**: the code uses the
-libgpiod v1 API, which newer releases have dropped. `--rig` is for a Pi that replaces the rig's Pi under the same
-name.
+For a newly imaged card or a new Pi. Nothing here moves the rig, and the Pi should not be on the board yet
+(`docs/pi_failures.md` §4). The commonest mistake is typing a command on the wrong machine, so look at the prompt:
+
+- `PS C:\...>` is the **PC**. `git remote`, `git push` and `scp` are typed here, in the repo folder.
+- `pendel@pendel:~ $` is the **Pi** (`exit` returns to the PC). Git commands about the Pi's address are never typed
+  here.
+
+**0. Image the card.** Raspberry Pi OS **bookworm, 32-bit (armhf)**, hostname `pendel`, user `pendel`, SSH on (set
+these in the imager before writing the card). The code uses the libgpiod v1 API and Raspberry Pi OS Trixie ships only
+v2, so a newer image will not build.
+
+**1. New host key (PC).** A new card has a new SSH host key. If your PC knew an earlier Pi, remove its entry, then
+log in and check the fingerprint against the one on the Pi itself (§6.2) before typing `yes`:
+
+```powershell
+# PC (PowerShell)
+ssh-keygen -R pendel.local
+ssh pendel@pendel.local
+```
+
+Write the new fingerprint into §6.2, `docs/working_with_the_pi.md` and `CLAUDE.md`.
+
+**2. Your key (PC).** Do §6.3. Until it is installed, every `ssh`, `scp` and `git push` asks for the Pi's password
+(`pendel@pendel.local's password:`). That is not an error, but `py/fetch_runs.py` cannot work without the key.
+
+**3. The setup script (Pi).** `setup_pi.sh` is in the repo, and the Pi has no repo yet, so copy the script over once.
+It lands in the Pi's home folder, not in `~/Pendel-main`, so it does not dirty the repository:
+
+```powershell
+# PC (PowerShell, in the repo folder)
+scp setup_pi.sh pendel@pendel.local:
+ssh -t pendel@pendel.local
+```
+
+```bash
+# Pi (bash, in that ssh session)
+bash setup_pi.sh --check --rig
+```
+
+- `--check` only reports. **`--rig` is needed** because the hostname is `pendel`: without it the script stops with
+  `STOP hostname 'pendel' is the rig Pi's` (it protects against two Pis of the same name on one network).
+- The first lines must be `ok` for bookworm and armhf. A `STOP` there means the wrong image: re-image, don't carry on.
+- The `TODO` lines are what the real run will do. When they look right:
+
+```bash
+# Pi (bash, in that ssh session)
+bash setup_pi.sh --rig
+```
+
+It lists its steps and waits until you type `yes`:
+
+- `sudo apt-get install` of `g++ make git libgpiod-dev gpiod`, only those that are missing;
+- `gpio=24=op,dh` appended to `/boot/firmware/config.txt` (backup kept), which holds the motor driver off from
+  power-on;
+- `~/Pendel-main` created as an empty git repository on `control-dev` that accepts pushes (`updateInstead`).
+
+Type the `sudo` password yourself. If the script added the `config.txt` line it asks for a reboot: `sudo reboot`,
+wait a minute, log in again, and check that `pinctrl get 24` shows `op` `dh`. The script is safe to run again; it
+only does what is still missing.
+
+**4. Push (PC).** The remote `pi` is probably there already (the new Pi has the same name and address as the earlier
+ones). Look, and add it only if it is missing:
+
+```powershell
+# PC (PowerShell, in the repo folder)
+git remote -v
+git remote add pi pendel@pendel.local:Pendel-main
+git push pi control-dev
+```
+
+Skip the second line if `git remote -v` already lists `pi`. A push sends commits only: changes you have not
+committed stay on the PC.
+
+**5. Build and test (Pi, nothing moves):**
+
+```powershell
+# PC (PowerShell)
+ssh pendel@pendel.local "cd ~/Pendel-main && make && make test"
+ssh pendel@pendel.local "cd ~/Pendel-main && git log --oneline -1"
+```
+
+All tests must pass (114 on 2026-11-30) and the commit must be the one you pushed.
+
+**6. Record it.** The new fingerprint (step 1), a dated line in `docs/status_log.md`, and an image of the card
+(`HANDOVER.md` §5).
+
+**Doing the repository by hand.** Only if the script cannot be used, and only if `git --version` works on the Pi.
+This is the script's repository step (no `sudo`); it does not install libgpiod or touch `config.txt`:
+
+```bash
+# Pi (bash)
+git init -q -b control-dev ~/Pendel-main && git -C ~/Pendel-main config receive.denyCurrentBranch updateInstead
+```
+
+Then push (step 4). The push delivers `setup_pi.sh` to `~/Pendel-main`, so `cd ~/Pendel-main && bash setup_pi.sh
+--check --rig` shows what is still missing (the libgpiod packages and the `config.txt` line are the ones that get
+forgotten), and `bash setup_pi.sh --rig` fixes it. Look before you `git init`: if `~/Pendel-main` already holds
+files but no `.git`, don't initialise over them (`ls -la ~/Pendel-main`); stray files can block a push.
+
+**Errors met the first time this was done (2026-12-03).** In the order they appeared:
+
+| You see | Where | Meaning | Fix |
+|---|---|---|---|
+| `fatal: not a git repository (or any of the parent directories): .git` right after `git remote add pi …` | on the Pi (prompt `pendel@pendel:~ $`) | a PC command was typed on the Pi; the Pi's home folder is not a repository | `exit`; type it on the PC, in the repo folder (step 4) |
+| `pendel@pendel.local's password:` on `ssh` or `git push pi` | PC | your key is not on this Pi | step 2; type the password this once |
+| `fatal: 'Pendel-main' does not appear to be a git repository`, then `Could not read from remote repository` | PC, on `git push pi control-dev` | the Pi has no repository at `~/Pendel-main` (setup not run on this card). The `pi` remote on the PC is fine | step 3, or the by-hand repository above |
+| `pendel.h:4:10: fatal error: gpiod.h: No such file or directory` (also `encoder.h`, `axis.h`), then `make: *** [Makefile:59: build/main] Error 1` | Pi, `make` | the libgpiod development package is not installed: the script's package step was not applied to this card | step 3 (or `sudo apt-get install -y libgpiod-dev gpiod`), then `make && make test` again |
+
+The last error moved nothing: `make` deletes the old binary before compiling and the `&&` kept `make test` from
+running, so there was no stale program to run and no GPIO was opened.
 
 ---
 
@@ -582,7 +714,7 @@ supervisor engages the controller once it is near upright and still. The swing-u
 |---|---|
 | Enter during a run | ends that run with a controlled stop; the cart is then held in place |
 | `q` + Enter, or Ctrl-C | controlled stop, driver off, logs written, program ends |
-| Rocker switch | hard stop: motor and Pi lose power at once; that session's logs are lost |
+| Rocker switch | hard stop: motor and Pi lose power at once; that session's logs are lost, and the SD card can be corrupted (§6.1, "Switching off") |
 
 After any unexpected end, check the driver-enable pin:
 
@@ -877,6 +1009,8 @@ git push pi control-dev
 | `Permission denied (publickey)` from `git@github.com` | your SSH key is not added to GitHub | add the `.pub` key on GitHub; test with `ssh -T git@github.com` |
 | `git push pi` rejected: `fetch first` / `non-fast-forward` | someone pushed to the Pi since your last pull | `git pull --rebase pi control-dev`, then push again |
 | `git push pi` rejected: `Working directory has unstaged changes` | someone edited files on the Pi | stop; look at `git status` on the Pi before anything else; never force |
+| `fatal: 'Pendel-main' does not appear to be a git repository` on `git push pi` | the Pi has no repository at `~/Pendel-main` (new or re-flashed card, `setup_pi.sh` not run) | §6.7 step 3; the `pi` remote on the PC is fine |
+| `fatal: not a git repository (or any of the parent directories): .git` after `git remote add pi …` | the command was typed on the Pi (prompt `pendel@pendel:~ $`) | `exit`; type it on the PC, in the repo folder (§6.7 step 4) |
 
 **Python**
 
@@ -893,10 +1027,12 @@ git push pi control-dev
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | `Could not resolve hostname pendel.local` | Git Bash instead of PowerShell; Pi off or still booting; cable | use PowerShell; check power and the Ethernet LEDs; use the IP address (§6.4) |
-| `REMOTE HOST IDENTIFICATION HAS CHANGED` | the Pi was replaced (2026-10-23), or a different machine answers | check the new fingerprint on the Pi itself (§6.2), then `ssh-keygen -R pendel.local` (§6.4) |
+| `REMOTE HOST IDENTIFICATION HAS CHANGED` | the Pi was replaced (2026-10-23, 2026-11-30), or a different machine answers | check the new fingerprint on the Pi itself (§6.2), then `ssh-keygen -R pendel.local` (§6.4) |
 | `Permission denied (publickey,password)` | wrong password, or the key step was not done | repeat §6.3; check the password |
+| `pendel@pendel.local's password:` on every `ssh`, `scp` or `git push pi` | your key is not on this Pi (a new card has none) | §6.3 (§6.7 step 2) |
 | `py/fetch_runs.py` fails with `Host key verification failed` or `Permission denied` | it runs ssh with `BatchMode`: no prompts, so it needs a key and a known host | log in once by hand (§6.2) and install your key (§6.3) |
 | `make` fails on the Pi | the pushed code does not compile | fix on the PC, commit, push again; never run an old build |
+| `make` fails on the Pi with `gpiod.h: No such file or directory` | libgpiod's development package is not installed (`setup_pi.sh` not run on this card) | §6.7 step 3, then `make && make test` again; nothing moved |
 
 **Starting `pendctl`**
 
@@ -953,6 +1089,7 @@ git push pi control-dev
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | Reboots, or `vcgencmd get_throttled` is not `throttled=0x0` | undervoltage or overheating | find the cause (supply, cooling) before any motion run |
+| Does not boot: red and green LEDs solid, display dark, never on the network | a card it cannot boot from, or a dead Pi (two rig Pis died with exactly this signature) | rig off; take the Pi off the board. Try a freshly flashed card, then the Pi alone on its own USB-C supply, then the Pi 4 bootloader-recovery card (Raspberry Pi Imager: Misc utility images). Image the old card first: it may hold runs that were never copied. Before any Pi goes back on the board, measure the board without it. Full account and checklist: `docs/pi_failures.md` |
 
 ---
 

@@ -161,6 +161,22 @@ normally pass without a rule.
     max_miss, link down refuses arming and aborts ARMED, config checks.
   - `tests/remote/run_remote_e2e.sh`: C++ link + PC program over localhost; WSL or the Pi.
 
+## Rig sessions after 2026-11-03
+
+Remote swing-up with Stage 3b ran in 31 sessions from 2026-11-04 10:35 to 11-18: 63 hand-overs, 19 balanced the full
+30 s. Results, and the speed-gate finding that explains most short balances: `stage3_cascade.md`, "Rig sessions
+2026-11-04 (from 10:35) to 11-20". For the link:
+- **Wired lab network** (PC 192.168.0.103, 11-04 and 11-05): round trip p99.9 1.9–2.4 ms, 1–21 late replies per
+  session, 0–4 held ticks. All 4 hand-overs balanced 27–30 s.
+- **Another network** (PC 10.128.110.25, 11-06 and the start of 11-09): p99.9 6.5–13.7 ms, max 28 ms, against the
+  8 ms of `remote.delay_ticks` 4. 50–1671 late replies per session, up to 96 held ticks, and two balances ended
+  "remote link" (5 held ticks in a row) after 16 and 24 s (`2026-11-06T13-46-07_balance`).
+- **The same network, another address** (10.128.110.46, from 11-09 09:48 and on 11-18): p99.9 mostly 1.6–6.3 ms,
+  max 4–16 ms, no link aborts.
+
+The delay was not re-chosen for the new network. Measure before relying on one (procedure step 1 above).
+**TODO (handover):** which PC and which network these were.
+
 ## Open
 
 - The wired-PC measurement (procedure step 1) is done (2026-11-03, above). Open: a 10-minute confirming run at
@@ -173,7 +189,7 @@ normally pass without a rule.
   overruns are aborts (3 in a row) and have not happened in 1.26 M logged ticks; under WSL the loop stalled 49 ms
   once.
 - Remote swing-up ran on the rig on 2026-11-03 (`15-32-17_balance`: 5 of 7 handed over, two balanced the full 30 s
-  remotely; `CLAUDE.md`). The pre-load at release for
+  remotely), and with Stage 3b from 11-04 to 11-18 (above). The pre-load at release for
   hand catches (`ctrl.preload` with `sup.engage_on_release`) is no longer refused in remote mode (it goes as `i0`),
   but it is untested there and stays off by default.
 - `remote-sim` simulates the configured pivot friction; with the 11-02 pivot pass `--set plant.coulomb=0` (the rod

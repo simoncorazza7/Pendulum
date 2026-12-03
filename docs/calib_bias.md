@@ -157,7 +157,7 @@ Windows the calibrator would reject on rms or se are included.
 | window = 3 periods | +0.06 / 0.32 / 0.74 | −0.09 / 0.20 / 0.56 | −0.11 / 0.38 / 0.82 |
 
 `15-27-20` (before the bearing fix, Coulomb ≈ 0.31): today's fit has sd 0.33 / 0.43 / 0.73. Its acceptance test never
-passes on that decay, as `CLAUDE.md` records.
+passes on that decay, as `docs/status_log.md` records.
 
 ### Synthetic swings (`synth`): 11-02 pivot, error against the true centre
 
