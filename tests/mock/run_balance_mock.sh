@@ -120,7 +120,7 @@ check "B5 finished" 1 "$(grep -c 'session finished' $OUT)"
 en=$(sets $EN); check "B5 last EN write 1" 1 "${en: -1}"
 check "B5 logs written" 1 "$([ -s "$(lastdir)/data.csv" ] && echo 1 || echo 0)"
 
-echo "== B6 full homing with switches timed for a 6104-usteps span, arms, q: stops and ends"
+echo "== B6 full homing with switches timed for a 5788-usteps span, arms, q: stops and ends"
 reset_inputs; trace_start; swing 12
 start
 waitfor '^calib: accepted' 20
@@ -129,8 +129,8 @@ waitfor 'seeking the RIGHT' 5
 sleep 2; setin $LIM_R 0
 waitfor 'seeking the LEFT' 5
 sleep 0.2; setin $LIM_R 1
-# from rest: accelerates for T0 = 1.274 s (half of it lost: 0.64 s), then 533 usteps/s: 6104 usteps ~ 12.1 s
-sleep 11.9; setin $LIM_L 0
+# from rest: accelerates for T0 = 1.274 s (half of it lost: 0.64 s), then 533 usteps/s: 5788 usteps ~ 11.5 s
+sleep 11.3; setin $LIM_L 0
 waitfor 'step mode OK' 5
 sleep 0.2; setin $LIM_L 1
 waitfor 'home: centred' 15
@@ -143,7 +143,7 @@ check "B6 span accepted" 1 "$(grep -c 'step mode OK' $OUT)"
 check "B6 armed" 1 "$(grep -c '^ARMED' $OUT)"
 check "B6 finished" 1 "$(grep -c 'session finished' $OUT)"
 en=$(sets $EN); check "B6 last EN write 1" 1 "${en: -1}"
-check "B6 meta span within 5 %" 1 "$(python3 -c "print(int(abs($(meta span_usteps) - 6104) < 305))")"
+check "B6 meta span within 5 %" 1 "$(python3 -c "print(int(abs($(meta span_usteps) - 5788) < 289))")"
 grep -E "home:|ARMED|STOPPING|run 1|session" $OUT | head -8
 
 echo "== B7 swing-up mode: homing as B6, READY, q: ends without starting a run"
@@ -155,7 +155,7 @@ waitfor 'seeking the RIGHT' 5
 sleep 2; setin $LIM_R 0
 waitfor 'seeking the LEFT' 5
 sleep 0.2; setin $LIM_R 1
-sleep 11.9; setin $LIM_L 0
+sleep 11.3; setin $LIM_L 0
 waitfor 'step mode OK' 5
 sleep 0.2; setin $LIM_L 1
 waitfor 'home: centred' 15

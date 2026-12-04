@@ -51,15 +51,15 @@ waitfor() { # pattern, timeout s: 0 when it appeared in $OUT
     for ((i = 0; i < $2 * 10; i++)); do grep -q "$1" $OUT 2>/dev/null && return 0; sleep 0.1; done
     echo "    (timeout waiting for '$1')"; return 1
 }
-home() { # Enter, then the switches at the times a cart at balance.v_seek reaches them (span 6104 usteps)
+home() { # Enter, then the switches at the times a cart at balance.v_seek reaches them (span 5788 usteps)
     waitfor 'Press Enter to HOME' 10
     sleep 0.5; say ""
     waitfor 'seeking the RIGHT' 5
     sleep 2; setin $LIM_R 0
     waitfor 'seeking the LEFT' 5
     sleep 0.2; setin $LIM_R 1
-    # from rest: accelerates for T0 = 1.264 s (half of it lost: 0.63 s), then 533 usteps/s: 6104 usteps ~ 12.1 s
-    sleep 11.9; setin $LIM_L 0
+    # from rest: accelerates for T0 = 1.264 s (half of it lost: 0.63 s), then 533 usteps/s: 5788 usteps ~ 11.5 s
+    sleep 11.3; setin $LIM_L 0
     waitfor 'step mode OK' 5
     sleep 0.2; setin $LIM_L 1
 }
@@ -143,7 +143,7 @@ en=$(sets $EN); check "A7 last EN write 1" 1 "${en: -1}"
 d=$(lastdir)
 check "A7 logs written" 1 "$([ -s "$d/data.csv" ] && [ -s "$d/reps.csv" ] && echo 1 || echo 0)"
 
-echo "== A6 full homing (switches timed for 6104 usteps), READY states rung 1, s skips the speed, Enter ends"
+echo "== A6 full homing (switches timed for 5788 usteps), READY states rung 1, s skips the speed, Enter ends"
 reset_inputs; trace_start
 start
 home
@@ -159,7 +159,7 @@ check "A6 rung 1 stated" 1 "$(grep -c '^NEXT: rung 1 of 7' $OUT)"
 check "A6 no RUN" 0 "$(grep -c ' RUN rung' $OUT)"
 check "A6 finished" 1 "$(grep -c 'block finished' $OUT)"
 en=$(sets $EN); check "A6 last EN write 1" 1 "${en: -1}"
-check "A6 meta span within 5 %" 1 "$(python3 -c "print(int(abs($(meta span_usteps) - 6104) < 305))")"
+check "A6 meta span within 5 %" 1 "$(python3 -c "print(int(abs($(meta span_usteps) - 5788) < 289))")"
 check "A6 rungs.csv: 7 skipped" 7 "$(grep -c ',skipped$' "$(lastdir)/rungs.csv")"
 
 trace_stop
