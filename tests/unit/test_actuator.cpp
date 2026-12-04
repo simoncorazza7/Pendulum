@@ -1,5 +1,5 @@
 // Stage 0.9 actuator test (pendctl --mode actuator) on the simulated rig: identified plant (config plant.*),
-// switches 6104 usteps apart, hard stops 15 mm beyond, Axis caps from the config. The operator is scripted
+// switches 5788 usteps apart, hard stops 15 mm beyond, Axis caps from the config. The operator is scripted
 // (Enter, s, q); lost steps are injected with SimHw::loseSteps. docs/stage0_9_actuator.md.
 
 #include <algorithm>
@@ -22,7 +22,7 @@ namespace {
 
 const double kPi = 3.141592653589793;
 const double kTs = 0.002;
-const double kSpanM = 6104 / 13333.0;     // m between the switches
+const double kSpanM = 5788 / 13333.0;     // m between the switches
 
 hw::SimHwParams rigSim() {
     hw::SimHwParams p;
@@ -198,7 +198,7 @@ TEST(actuator_ladder_on_the_simulated_rig) {
     Bench b(actCfg({{"actuator.speeds", "0.45"}, {"actuator.accels", "2,6,10"}}));
     b.home();
     CHECK(b.act.phase() == rt::ActPhase::Ready);
-    CHECK(std::llabs(b.act.posLeft() - b.act.posRight() - 6104) <= 2);
+    CHECK(std::llabs(b.act.posLeft() - b.act.posRight() - 5788) <= 2);
     for (int i = 0; i < 3; ++i) b.rung();
     CHECK(b.act.phase() == rt::ActPhase::Ready);
     CHECK_EQ(b.act.nextRung(), -1);

@@ -349,7 +349,7 @@ namespace {
 
 hw::SimHwParams swingTrack() {                   // the 2026-11-02 pivot on the rig track (as test_swingup.cpp)
     hw::SimHwParams p;
-    const double span = 6104 / 13333.0;
+    const double span = 5788 / 13333.0;
     p.w0 = 4.97; p.bJ = 0.054; p.coulomb = 0.168;
     p.axis_a = 400000.0 / (2 * 13333.0); p.axis_v = 120000.0 / (2 * 13333.0);
     p.pos_switch_right = 1000;

@@ -46,10 +46,10 @@ std::vector<std::vector<std::string>> readCsv(const std::string& path) {
 
 double num(const std::string& s) { return std::strtod(s.c_str(), nullptr); }
 
-// The session test rig (as tests/unit/test_session.cpp): the 2026-11-02 pivot, switches 6104 usteps apart.
+// The session test rig (as tests/unit/test_session.cpp): the 2026-11-02 pivot, switches 5788 usteps apart.
 hw::SimHwParams rig() {
     hw::SimHwParams p;
-    const double span = 6104 / 13333.0;
+    const double span = 5788 / 13333.0;
     p.w0 = 4.97; p.bJ = 0.054; p.coulomb = 0.168;
     p.axis_a = 400000.0 / (2 * 13333.0); p.axis_v = 120000.0 / (2 * 13333.0);
     p.pos_switch_right = 1000;

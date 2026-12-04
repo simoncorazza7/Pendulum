@@ -1,5 +1,5 @@
 // Energy-based swing-up (rt::SwingUpRuntime) on the simulated rig: identified plant with Coulomb friction,
-// switches 6104 usteps apart (0.458 m), hard stops 15 mm beyond, rig config (balance gains, est_fc, limits).
+// switches 5788 usteps apart (0.434 m), hard stops 15 mm beyond, rig config (balance gains, est_fc, limits).
 
 #include <algorithm>
 #include <cmath>
@@ -21,7 +21,7 @@ const double kTs = 0.002;
 
 hw::SimHwParams swingSim() {
     hw::SimHwParams p;
-    const double span = 6104 / 13333.0;
+    const double span = 5788 / 13333.0;
     p.w0 = 4.97; p.bJ = 0.054; p.coulomb = 0.168;    // pivot of 2026-11-02 (config plant.*)
     p.axis_a = 400000.0 / (2 * 13333.0); p.axis_v = 120000.0 / (2 * 13333.0);
     p.pos_switch_right = 1000;

@@ -1,5 +1,5 @@
 // Balance session (pendctl --mode balance) and its cart moves on the simulated rig: identified plant,
-// switches 6104 usteps apart at 1/8 step (0.458 m, as measured in 0.8c), hard stops 15 mm beyond.
+// switches 5788 usteps apart at 1/8 step (0.434 m, new build 2026-12-04), hard stops 15 mm beyond.
 // The operator is scripted: stops the calibration swing by hand, presses Enter, lifts and lets go.
 
 #include <algorithm>
@@ -20,7 +20,7 @@ namespace {
 
 const double kPi = 3.141592653589793;
 const double kTs = 0.002;
-const double kSpanM = 6104 / 13333.0;     // m between the switches
+const double kSpanM = 5788 / 13333.0;     // m between the switches
 
 // upmTruth: the step mode the driver really runs (13333 = 1/8 step as configured, 3333 = half step).
 hw::SimHwParams rigSim(double upmTruth = 13333.0) {
@@ -152,7 +152,7 @@ TEST(session_full_flow_two_catches_recentre_quit) {
     calibrateAndHome(r);
     CHECK(r.ses.phase() == rt::SessionPhase::Balance);
     CHECK(std::llabs(r.ses.posRight() - 1000) <= 2);
-    CHECK(std::llabs(r.ses.posLeft() - (1000 + 6104)) <= 2);
+    CHECK(std::llabs(r.ses.posLeft() - (1000 + 5788)) <= 2);
     CHECK(std::fabs(r.sim.x()) < 0.002);           // physically centred
     double maxPhiHome = 0;
     for (const auto& x : r.recs)
@@ -276,7 +276,7 @@ TEST(session_params_from_config) {
     const rt::SessionConfig c = rigSession();
     CHECK_NEAR(c.balance.pid.a_max, 2.0, 1e-12);   // balance.* replaces ctrl.a_max / v_max
     CHECK_NEAR(c.balance.pid.v_max, 0.3, 1e-12);
-    CHECK_NEAR(c.span_usteps, 6104, 1e-9);
+    CHECK_NEAR(c.span_usteps, 5788, 1e-9);
     CHECK_NEAR(c.mover.w0, 4.97, 1e-12);
     Config bad = Config::fromFile("config/pendctl.conf");
     bad.setFromAssignment("sup.x_max=0.22");      // soft limit + braking beyond the switches
