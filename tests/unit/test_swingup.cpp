@@ -58,6 +58,7 @@ rt::SwingUpConfig rigSwing(const hw::SimHwParams& p) {
     c.calib.c_bottom = 12.37 - std::floor(12.37 + 2400.0);   // the hanging start: SimHw counts begin at 0
     c.calib.pos_center = p.truth.pos_center;
     c.e_ref = 0.003;            // SimHw loses less energy on the last approach than the rig (config is rig-tuned)
+    c.coast = 0.0;              // the plain pumping law (the coast has its own test, with the e_ref it needs)
     return c;
 }
 
@@ -139,8 +140,8 @@ TEST(swingup_params_from_config) {
     CHECK_NEAR(c.pid.a_max, 2.0, 1e-12);                      // the balance session's reduced limits
     CHECK_NEAR(c.theta_sw * 180 / kPi, 10.0, 1e-9);
     CHECK(c.e_abort > c.e_ref);
-    CHECK_EQ(c.coast, 0.0);                                    // final-approach coast off by default
-    CHECK_NEAR(c.coast_e, 0.96, 1e-12);
+    CHECK_NEAR(c.coast * 180 / kPi, 60.0, 1e-9);              // final-approach coast on since 2026-12-05
+    CHECK_NEAR(c.coast_e, 0.98, 1e-12);
 }
 
 // Final-approach coast (swingup.coast_deg): while pumping, once the energy is >= coast_e and |theta_f| < coast,
@@ -186,6 +187,7 @@ TEST(session_swingup_mode_home_ready_swing_quit) {
     Config cfg = Config::fromFile("config/pendctl.conf");
     cfg.setFromAssignment("balance.swingup=true");
     cfg.setFromAssignment("swingup.e_ref=0.003");                 // SimHw energy losses (see rigSwing)
+    cfg.setFromAssignment("swingup.coast_deg=0");                 // the plain pumping law (see rigSwing)
     rt::Session ses(rt::sessionFrom(cfg));
     hw::SimHw sim(p, kPi - 0.31, 0.0, 0.03);       // 18 deg calibration swing
     bool ready = false, limit = false;

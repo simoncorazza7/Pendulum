@@ -365,6 +365,7 @@ rt::SwingUpConfig swingConfig(const hw::SimHwParams& p) {
     c.calib.c_bottom = 12.37 - std::floor(12.37 + 2400.0);   // the hanging start: SimHw counts begin at 0
     c.calib.pos_center = p.truth.pos_center;
     c.e_ref = 0.003;                     // SimHw loses less energy on the last approach than the rig (test_swingup.cpp)
+    c.coast = 0.0;                       // the plain pumping law (e_ref 0.003 is tuned for it)
     return c;
 }
 

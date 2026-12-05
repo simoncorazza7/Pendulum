@@ -98,6 +98,7 @@ rt::SessionConfig session(const std::string& mode, bool swingup = false) {
     if (swingup) {
         cfg.setFromAssignment("balance.swingup=true");
         cfg.setFromAssignment("swingup.e_ref=0.003");      // SimHw energy losses (tests/unit/test_swingup.cpp)
+        cfg.setFromAssignment("swingup.coast_deg=0");      // the plain pumping law (e_ref 0.003 is tuned for it)
     }
     rt::SessionConfig c = rt::sessionFrom(cfg);
     c.offset = rt::offsetFrom(cfg, c.remote_mode);
