@@ -16,3 +16,8 @@ the Pi (local mode) or on a PC over UDP with a constant delay (remote mode).
 Also: `CONTROL_BRIEF.md` (the project brief), `CLAUDE.md` (rules and conventions for Claude Code sessions), and the
 design notes and measurements in `docs/`. [docs/README.md](docs/README.md) lists every document and says which are
 current and which are dated records.
+
+## Photos and videos
+
+- [photos/](photos/): photos of the build, in order: mechanics, carrier PCB on the plate, wiring, the powered rig, and the electronics enclosure.
+- [Build videos](https://github.com/simoncorazza7/Pendulum/releases/tag/build-videos): two videos of the rig, attached to a GitHub Release because they are too large for the repository.
