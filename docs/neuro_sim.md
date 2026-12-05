@@ -2,7 +2,7 @@
 
 Status 2026-11-19: simulation only, started on the maintainer's request. 2026-12-05: a PC program runs the candidate
 network as the remote balance controller after a swing-up (section 8; tested in simulation and against `remote-sim`,
-not on the rig yet). It is a separate method with its own
+first rig runs the same day: 2 of 2 held 30 s). It is a separate method with its own
 script: `py/neuro/`, `py/neuro_check.py`, `py/neuro_evolve.py`, `py/test_neuro.py`, `./neuro_sim.sh`. It changes nothing
 in `py/pendel`, the Pi runtime, `demo.sh`, `remote.sh` or `swingup.sh`. Nothing here talks to the Pi.
 
@@ -221,6 +221,15 @@ requires the wired link (`docs/remote.md`). Run on the Pi itself over 127.0.0.1 
 processing p99 0.27 ms. The network took over after 1.0 s and finished the 40 s; after the first second max |x|
 123 mm, rms θ 0.58°, mean |a| 0.27 m/s². The plain PID in the same run aborted at 31.5 s (θ_abort after a tap took
 the cart to v_max; max |x| 466 mm on remote-sim's 20 m track). That is one run each, not a ranking.
+
+**First rig runs, 2026-12-05** (`logs/2026-12-05T19-14-03_balance`, `./swingup.sh --remote`, PC program run from another PC with its own Python; its PC-side log stayed there). Two swing-ups, both handed over at θ −9.1° / −9.2° and **both balanced the full 30 s** (`balance_max`), then the normal energy removal. The Pi's `remote.csv` shows the PC's command equal to its shadow PID for the first 1.11 s / 1.29 s (the catch) and different after: the network took over there and balanced the remaining ~29 s each time. Under the network, against the two local-PID coast-on runs of `logs/2026-12-05T18-24-02_balance` after their first 2 s:
+
+| | rms θ | mean θ | max \|x\| | rms x | mean \|a\| | cart sway period |
+|---|---|---|---|---|---|---|
+| network (2 runs) | 0.68° / 0.56° | +0.02° / −0.04° | 131 / 115 mm | 71 / 62 mm | 0.20 / 0.18 m/s² | 5.8 s |
+| local PID (2 runs) | 0.41° / 0.37° | +0.07° / −0.17° | 98 / 125 mm | 49 / 60 mm | 0.24 / 0.25 m/s² | 9–14 s |
+
+So the network balances on the rig as the simulation said it would: the PID's balance without its integral, with less effort, a looser angle and a faster, wider cart sway (closest approach to the soft limit 19 mm). Two runs, so this is a demonstration, not a ranking.
 
 On the rig: wired PC, `./neuro_remote.sh` first, then `./swingup.sh --remote` on the Pi (the operator's go). The
 Pi's status lines show |PC − local| > 0 once the network has taken over: its shadow PID no longer matches, by design.
