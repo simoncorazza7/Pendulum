@@ -1,6 +1,8 @@
 # Evolved recurrent neurocontrollers in simulation (Pasemann 1998, ENS³)
 
-Status 2026-11-19: simulation only, started on the maintainer's request. It is a separate method with its own
+Status 2026-11-19: simulation only, started on the maintainer's request. 2026-12-05: a PC program runs the candidate
+network as the remote balance controller after a swing-up (section 8; tested in simulation and against `remote-sim`,
+not on the rig yet). It is a separate method with its own
 script: `py/neuro/`, `py/neuro_check.py`, `py/neuro_evolve.py`, `py/test_neuro.py`, `./neuro_sim.sh`. It changes nothing
 in `py/pendel`, the Pi runtime, `demo.sh`, `remote.sh` or `swingup.sh`. Nothing here talks to the Pi.
 
@@ -175,4 +177,51 @@ re-evolved, for the new limits.
 - A rig run would therefore demonstrate an evolved controller, not improve balancing. The candidate is
   `py/neuro/nets/rig4_budget_seeded.json`, the closest to the PID on replay. It would need its own PC program and
   launcher script beside `remote.sh` (not `swingup.sh`), a test against `pendctl --mode remote-sim`, and an explicit
-  go for each run. None of that is built.
+  go for each run. Built on 2026-12-05: section 8.
+
+## 8. The network on the rig's remote path (2026-12-05)
+
+`py/remote_neuro.py` (launcher `./neuro_remote.sh`, checks `./neuro_remote.sh test` = `py/test_remote_neuro.py`, 9
+checks) is `py/remote_ctrl.py` with the PID replaced, the way `py/remote_pred.py` does it: same protocol (version 4),
+packets, priority handling and logs, plus `neuro.json` in the PC's log folder (which network, its sha256, the
+take-overs). The Pi side is unchanged: `./swingup.sh --remote` or `./remote.sh`; all safety stays on the Pi.
+The network runs exactly as in the rig model: inputs x/0.15 m, θ/12°, v/0.3 m/s, ω/12° (the Pi's θ with the trim and
+its BD+LP2 ω, from the SAMPLE packet), one update every 5 ticks with the command held in between, a = 2 m/s² · u, then
+the v_max taper. It is plain Python (no numpy): check 1 matches `NetController` on every kept network to 1e-15, check 2
+reproduces `rig.run`'s own closed-loop result. The program refuses to run if the Pi's ts, a_max or v_max differ from
+the model's.
+
+**The network alone cannot take a swing-up hand-over.** It was evolved on catches within 3.5° and 0.4 rad/s
+(`rig.TEST`); the hand-over gate passes up to |θ| 10° at about 1 rad/s. In the swing-up mirror (`py/arrival`, coast on,
+config values, remote delay 4 ticks, Pi gate on θ_f) it overshoots to about 3.5°, accelerates the cart to v_max, where
+the taper leaves it no authority, and runs into the soft limit within 0.7 s: **1 of 63** hand-overs held (80 rigs,
+Coulomb 0.10–0.20, ripple 0.9 count, c_bottom error σ 0.5 count).
+
+**So the PID catches and the network balances** (`--catch pid`, the default). Every engagement starts with
+`remote_ctrl`'s own PID (the Pi's PARAMS and its integrator pre-load i0). The network takes over, with fresh
+activities, once the state is inside what it was evolved on: at least 1 s engaged and, for the last 0.5 s, |θ| < 1.5°,
+|ω| < 0.3 rad/s, |v| < 0.05 m/s. From then on only the network commands until the engagement ends. `--catch none`
+gives the network from the first sample (hand catches only).
+
+| balance by (swing-up mirror, 80 rigs, delay 4 ticks) | handed over | held to balance_max (30 s) | soft limit in balance |
+|---|---|---|---|
+| PID (`remote_ctrl.py`) | 63 | 47 | 16 |
+| `remote_neuro.py --catch pid` | 63 | 47 | 16 |
+| `remote_neuro.py --catch none` | 63 | 1 | 62 |
+
+With `--catch pid` the network took over in all 47 runs the PID had caught, 1.6 s after the hand-over (median), and
+held every one of them to the end (max |x| under the network: median 74 mm). The 16 failures are the PID's own catches
+through the 4-tick delay, before any take-over; they are the same with the plain PC program, and the local PID loses
+fewer (24 of 40 against 19 of 40 on another draw). The mirror run is a scratch script over the untracked `py/arrival`.
+
+End to end against `build/pendctl --mode remote-sim` on the Pi (simulated pendulum, no GPIO, 1° taps every 5 s,
+40 s): the PC's Wi-Fi gave 9–36 ms round trips and both programs aborted on missing commands, as the remote path
+requires the wired link (`docs/remote.md`). Run on the Pi itself over 127.0.0.1 (a copy outside the repo, logs to
+`~/simlogs`, since the Pi's `logs/` belongs to root after the sudo runs): 0 missed, worst round trip 1.2 ms, PC
+processing p99 0.27 ms. The network took over after 1.0 s and finished the 40 s; after the first second max |x|
+123 mm, rms θ 0.58°, mean |a| 0.27 m/s². The plain PID in the same run aborted at 31.5 s (θ_abort after a tap took
+the cart to v_max; max |x| 466 mm on remote-sim's 20 m track). That is one run each, not a ranking.
+
+On the rig: wired PC, `./neuro_remote.sh` first, then `./swingup.sh --remote` on the Pi (the operator's go). The
+Pi's status lines show |PC − local| > 0 once the network has taken over: its shadow PID no longer matches, by design.
+
