@@ -139,6 +139,44 @@ TEST(swingup_params_from_config) {
     CHECK_NEAR(c.pid.a_max, 2.0, 1e-12);                      // the balance session's reduced limits
     CHECK_NEAR(c.theta_sw * 180 / kPi, 10.0, 1e-9);
     CHECK(c.e_abort > c.e_ref);
+    CHECK_EQ(c.coast, 0.0);                                    // final-approach coast off by default
+    CHECK_NEAR(c.coast_e, 0.96, 1e-12);
+}
+
+// Final-approach coast (swingup.coast_deg): while pumping, once the energy is >= coast_e and |theta_f| < coast,
+// the command is the centring alone (no pumping term); the run still hands over and balances on SimHw.
+TEST(swingup_final_approach_coast_centres_only) {
+    const hw::SimHwParams p = swingSim();
+    rt::SwingUpConfig c = rigSwing(p);
+    c.coast = 60 * kPi / 180;
+    c.e_ref = 0.013;            // the energy the coast needs is added at the bottom (rigSwing's 0.003 + 0.01)
+    SwingRun r(c, p);
+    int coasting = 0, other = 0;
+    double worst = 0;
+    for (int k = 0; k < 60000 && !r.rt.done(); ++k) {
+        const hw::Sample s = r.sim.read();
+        const rt::SwingRecord rec = r.rt.tick(r.sim, s, false);
+        if (rec.phase == static_cast<int>(rt::SwingPhase::Pump)) {
+            const double centring = -c.kx * rec.x - c.kv * rec.v;
+            if (rec.energy >= c.coast_e && std::fabs(rec.theta_f) < c.coast && std::fabs(centring) < 0.5 &&
+                std::fabs(rec.v) < 0.2) {          // inside the caps: the command is exactly the centring
+                ++coasting;
+                worst = std::max(worst, std::fabs(rec.a_cmd - centring));
+            } else if (rec.energy < c.coast_e) {
+                ++other;
+            }
+        }
+        r.sim.advance(kTs);
+        r.max_x = std::max(r.max_x, std::fabs(r.sim.x()));
+    }
+    std::cout << "    coast: " << coasting << " coasting ticks, |a - centring| max " << worst << ", hand-over "
+              << r.rt.handoverTime() << " s, balanced " << r.rt.balanceTime() << " s, max |x| " << r.max_x * 1e3
+              << " mm\n";
+    CHECK(coasting > 50);
+    CHECK(other > 1000);
+    CHECK(worst < 1e-9);
+    CHECK(r.rt.handedOver());
+    CHECK(r.rt.balanceTime() > 1.0);
 }
 
 // The whole swing-up session: calibrate, home, READY, the operator's go, swing-up + hand-over + energy out,

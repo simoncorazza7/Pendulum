@@ -74,6 +74,12 @@ struct SwingUpConfig {
     bool preload = true;                // integrator pre-load theta'/w0^2 at the hand-over
     // Stage 2b: BALANCE runs on the PC (nullptr: locally). As BalanceConfig's remote fields.
     RemoteSource* remote = nullptr;
+    // Final-approach coast (PUMP; off at coast = 0): once the energy is at least coast_e and |theta_f| < coast, the
+    // pumping term is 0 and only the centring acts, so the cart arrives near the centre and slow instead of being
+    // pushed outward by a pump that can no longer add energy (theta' ~ 0 near the top; rig 2026-12-05). The energy
+    // is added earlier, at the bottom: use a larger e_ref with it (0.02 in the 2026-12-05 study).
+    double coast = 0.0;                 // rad, no pumping while |theta_f| < coast (0 = off)
+    double coast_e = 0.96;              // energy (1 = upright) from which the coast applies
     int remote_delay = 1;               // ticks (>= 1)
     int remote_max_miss = 5;            // consecutive BALANCE ticks without the command
     std::uint32_t epoch_base = 0;       // the hand-over starts epoch epoch_base + 1 (the PC resets its PID)

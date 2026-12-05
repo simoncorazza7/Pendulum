@@ -151,7 +151,10 @@ SwingRecord SwingUpRuntime::tick(hw::Hardware& hw, const hw::Sample& s, bool ove
             break;
         case SwingPhase::Pump: {
             const double eRef = c_.e_ref * 2 * w2;
-            const double ae = std::clamp(c_.k_e * (E - eRef) * sCos, -c_.a_pump, c_.a_pump);
+            double ae = std::clamp(c_.k_e * (E - eRef) * sCos, -c_.a_pump, c_.a_pump);
+            // Final-approach coast (header): near the top the pendulum barely moves, so the pump cannot add energy
+            // and only pushes the cart outward (rig 2026-12-05, runs 1 and 3: 230 mm/s into the soft limit).
+            if (c_.coast > 0 && r.energy >= c_.coast_e && std::fabs(r.theta_f) < c_.coast) ae = 0.0;
             a = limitPump(ae + centring(r.x, r.v), r.v);
             break;
         }
