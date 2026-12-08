@@ -1,6 +1,7 @@
 # A 28 Hz notch on the PID output (2026-12-08)
 
-Status: **built and tested on the PC and in simulation; off by default (`ctrl.notch_f = 0`); not yet run on the rig.**
+Status: **built and tested on the PC and in simulation; off by default (`ctrl.notch_f = 0`); on the rig in 2 sessions
+with `--set ctrl.notch_f=28.2` (13:07, and 13:32 with balance.v_max 0.42): no 28 Hz oscillation (Rig results).**
 Code: `src/core/pid.{h,cpp}` (`PidParams::notch_f`, `notch_q`, `notchCoeffs`), its Python mirror
 `py/pendel/control.py` (`notch_coeffs`), the golden case `pid_notch` (`py/make_golden.py`), the study
 `py/notch_study.py`. Switch it on for a run with `--set ctrl.notch_f=28.2`.
@@ -104,6 +105,19 @@ At the onset the notch would have sent 7× less 28 Hz command, and the balancing
   (off by default).
 - The whole test suite with `ctrl.notch_f = 28.2` in the config: every simulated catch, cascade and swing-up passes
   (swing-up: hand-over at 13.9 s and 30 s balanced, as without; cart range within 4 mm).
+
+## Rig results
+
+`2026-12-08T13-32-28_balance` (commit `6833b1b`, a_max 7, balance.v_max 0.42, swingup.v_pump 0.3, notch 28.2 Hz):
+
+| Attempt | Hand-over | Balanced | Max \|a\| | Saturated | Max \|v\| | x range | θ rms | 20–35 Hz rms per 1 s window, max / median |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 15.1 s | 30 s (balance_max) | 3.0 m/s² | 0 % | 0.327 m/s | −94…+133 mm | 0.56° | 0.11 / 0.07 m/s² |
+| 2 | 15.1 s | 9.6 s, pushed off by hand, ended at the soft limit | 5.9 | 3.2 % | 0.420 | −125…+69 | 0.97° | 0.09 / 0.07 |
+
+Against 12-18-33 run 1 without the notch (0.8, 5.1, then 6.6 m/s² in the 28 Hz band before the fall), the band stays
+at 0.07–0.11 m/s² through 30 s. Attempt 1's catch reached 0.327 m/s, above the old 0.3 limit, unsaturated. The cart
+still wanders (to +133 mm of the 150 mm soft limit), the known open problem.
 
 ## On the rig (next)
 
