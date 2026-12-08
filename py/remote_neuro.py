@@ -24,7 +24,9 @@ activities, once the state is inside what it was evolved on: >= 1 s engaged and,
 mirror (40 rigs, delay 4) it took over at 1.6 s (median) in every run the PID had caught and held all of them to
 balance_max. --catch none: the network from the first sample, as evolved (hand catches only).
 These scalings belong to the network (they are what it was evolved on), so they are constants here, not the Pi's
-PARAMS. The program refuses to run if the Pi's loop.ts, a_max or v_max differ from the model's.
+PARAMS. The network keeps its own a_max and v_max (2.0 m/s^2, 0.3 m/s) whatever the Pi's limits: the Pi's clamp only
+has to contain them. The program refuses to run if the Pi's loop.ts differs from the model's, or if the Pi's a_max or
+v_max is below the model's (since Stage 0.9 on 2026-12-08 the Pi runs a_max 7.0 m/s^2; the PID catch uses it).
 The Pi's shadow PID (|PC - local| in its status lines and remote.csv) differs from this command by design.
 Logs: py/remote_ctrl.py's logs/<time>_remote-pc/, plus neuro.json there (which network, its sha256, the scalings).
 """
@@ -104,10 +106,13 @@ class NeuroController:
     network, with the rig model's input scaling, update rate and command path."""
 
     def __init__(self, prm: dict, net: dict, catch: bool = True):
-        for k in ("ts", "a_max", "v_max"):
-            if abs(prm[k] - MODEL[k]) > 1e-9:
-                raise SystemExit(f"remote_neuro: the Pi's {k} = {prm[k]:g}, the network was evolved for {MODEL[k]:g}; "
-                                 f"not running it (restart the Pi side with the model's limits)")
+        if abs(prm["ts"] - MODEL["ts"]) > 1e-9:
+            raise SystemExit(f"remote_neuro: the Pi's ts = {prm['ts']:g}, the network was evolved for {MODEL['ts']:g}; "
+                             f"not running it")
+        for k in ("a_max", "v_max"):   # the network's command stays inside +-MODEL limits; the Pi's clamp must contain it
+            if prm[k] < MODEL[k] - 1e-9:
+                raise SystemExit(f"remote_neuro: the Pi's {k} = {prm[k]:g} is below the network's {MODEL[k]:g}; "
+                                 f"not running it (restart the Pi side with at least the model's limits)")
         self.theta_ref = prm.get("theta_ref", 0.0)
         self.net = Net(net)
         if self.net.n_in not in (3, 4):

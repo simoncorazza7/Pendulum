@@ -274,8 +274,8 @@ TEST(session_calibration_timeout_moves_nothing) {
 
 TEST(session_params_from_config) {
     const rt::SessionConfig c = rigSession();
-    CHECK_NEAR(c.balance.pid.a_max, 2.0, 1e-12);   // balance.* replaces ctrl.a_max / v_max
-    CHECK_NEAR(c.balance.pid.v_max, 0.3, 1e-12);
+    CHECK_NEAR(c.balance.pid.a_max, 7.0, 1e-12);   // balance.* replaces ctrl.a_max / v_max (Stage 0.9: 70 %)
+    CHECK_NEAR(c.balance.pid.v_max, 0.3, 1e-12);    // kept: the swing-up needs it (stage0_9_actuator.md)
     CHECK_NEAR(c.span_usteps, 5845, 1e-9);
     CHECK_NEAR(c.mover.w0, 4.97, 1e-12);
     Config bad = Config::fromFile("config/pendctl.conf");

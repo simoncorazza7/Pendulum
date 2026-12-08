@@ -102,13 +102,22 @@ def main() -> int:
     check("v_max taper: +a near +a_max at v = 0, 0 at v = v_max", a_far > 1.9 and a_near == 0.0,
           f"{a_far:.3f}, {a_near:.3f} m/s^2")
 
-    # 5. the Pi's limits must be the model's
-    try:
-        rn.NeuroController(dict(FULL, a_max=3.0), d)
-        ok = False
-    except SystemExit:
-        ok = True
-    check("refuses a Pi with other limits (a_max 3)", ok)
+    # 5. the Pi's limits must contain the model's: lower ones are refused, the Stage 0.9 limits leave the network as it was
+    for k, low in (("a_max", 1.5), ("v_max", 0.25), ("ts", 0.004)):
+        try:
+            rn.NeuroController(dict(FULL, **{k: low}), d)
+            ok = False
+        except SystemExit:
+            ok = True
+        check(f"refuses a Pi with {k} {low:g}", ok)
+    c_hi = rn.NeuroController(dict(PRM, a_max=7.0, v_max=0.42), d, catch=False)
+    c_lo = rn.NeuroController(PRM, d, catch=False)
+    same = True
+    for k in range(500):
+        st = (math.radians(3) * math.cos(0.02 * k), 0.1 * math.sin(0.02 * k), 0.05 * math.sin(0.01 * k),
+              0.29 * math.sin(0.03 * k))
+        same &= c_hi.step(*st) == c_lo.step(*st)
+    check("Pi at 7 m/s^2 / 0.42 m/s: the network's commands are those at 2 / 0.3", same)
 
     # 6. catch: the PID's command (remote_ctrl's, with i0) until the state stays inside the window; then the network
     c, pid = rn.NeuroController(FULL, d), rn.rc.PidController(FULL)

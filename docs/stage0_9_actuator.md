@@ -1,6 +1,8 @@
 # Stage 0.9: actuator capability
 
-**Status (2026-11-20): tooling built and tested on the PC and the Pi; nothing has moved on the rig.**
+**Status (2026-12-08): blocks B0, B1, B2, B3, B5a and B5b run on the rig, every rep passed: a_rel ≥ 10 m/s² up to 0.6 m/s (Results). Config at 70 %: a_max and the brakes 7 m/s², balance.v_max kept at 0.3 m/s; B6 and B4 not run.**
+
+Earlier status (2026-11-20): tooling built and tested on the PC and the Pi.
 - Done: commit `94de94c` was pushed to the Pi. `make` gave 0 warnings and `make test` passed 106/106 there.
 - Mock test (13:46): A1–A5 pass, 20 of 20 checks.
 - A6 failed homing with "tracking error", because the control loop stalled.
@@ -307,6 +309,42 @@ Streams at |v| ≤ 0.45 m/s:
 desktop shutdown at 11:17 whose final unmount never finished). Nothing in B0 points at it: the run ended FINISHED with
 the driver off at 11:12. A replacement Pi 4 runs on its own supply since 11-30. Before it goes on the board, check the
 board's 5 V and 3V3 with no Pi fitted (`docs/pcb_bringup.md` stages A and B); the blocks wait for that.
+
+### B0–B5b on the fourth Pi (2026-12-08, commit `9b91e51`)
+
+Setup: the fourth rig Pi (a Raspberry Pi 3 Model B Rev 1.2, bookworm armhf, kernel 6.12.119 rpi-v7) and the A4988
+fitted on 12-03; Vref not entered (0 in every `meta.json`). All runs on gpiochip4 (`pinctrl-bcm2835`), each ended
+FINISHED with the driver off; `throttled=0x0` after the session. Homing spans 5835–5837 µsteps.
+
+| Block | Run | Rungs | Reps | Touch errors (µsteps) | Max tracking | Pendulum gain | 28 Hz RMS | Worst lateness | Stall-guard trips |
+|---|---|---|---|---|---|---|---|---|---|
+| B0 | `2026-12-08T11-33-25_actuator` | 0.3 m/s: 2 | 3/3 | +1, 0, 0 | 0.51 mm | 96 % | ≤ 0.16 | 0.03 ms | 0 |
+| B1 | `2026-12-08T11-38-13_actuator` | 0.3 m/s: 2 … 10 | 14/14 | within ±1 | 1.43 mm | 92–96 % | ≤ 0.33 | 0.045 ms | 3 |
+| B2 | `2026-12-08T11-44-58_actuator` | 0.45 m/s: 2 … 10 | 14/14 | within ±1 | 0.97 mm | 94–98 % | ≤ 0.28 | 0.06 ms | 1 |
+| B3 | `2026-12-08T11-50-07_actuator` | 0.6 m/s: 2 … 10 | 14/14 | within ±1 | 1.43 mm | 95–97 % | ≤ 0.47 | 0.06 ms | 0 |
+| B5a | `2026-12-08T11-53-25_actuator` | 0.6 m/s: 10, 5 reps | 5/5 | +2, −2, +1, −1, +1 | 1.45 mm | 97 % | ≤ 0.46 | 0.02 ms | 0 |
+| B5b | `2026-12-08T11-55-16_actuator` | 0.6 m/s: 10, one-way | 2/2 | −1 (left), +2 (right) | 1.05 mm | 97–99 % | – | 0.07 ms | 0 |
+
+- **a_rel ≥ 10 m/s² at 0.3, 0.45 and 0.6 m/s**, confirmed at the hardest case (0.6 m/s, 10 m/s²) by B5a and B5b.
+  It is a lower bound: the ladder stops at 10 m/s². No step was lost in 52 reps; the step generator followed the
+  command with 0.00 ms best-fit delay.
+- **By the 50–70 % rule** (`py/actuator_report.py`): balance.a_max 5–7 m/s², a_brake ≤ 7 m/s², v_max 0.30–0.42 m/s
+  (from v_rel ≥ 0.6 m/s).
+- **Written into the config at 70 % (2026-12-08):** `balance.a_max` and `ctrl.a_max` 7.0; `sup.a_brake`,
+  `balance.a_brake`, `move.a_brake`, `damp.a_brake` 7.0; typo guards `move.max_accel` 7.0, `move.max_speed` 0.42;
+  `ctrl.v_max` 0.42. **`balance.v_max` stays 0.3:** at 0.42 the simulated swing-up never passes its hand-over speed
+  gate (`swingup_pumps_hands_over_balances_and_brings_it_down` and 6 other swing-up tests fail; at a_max 7 with
+  v_max 0.3 they all pass, hand-over at 13.9 s, 30 s balanced). Raising it needs the swing-up's own speed cap first.
+  The test on the Axis cap now asks for 1.5 × a_max at v_max (13.6 m/s² at ctrl.v_max 0.42, against 7). The evolved network keeps its own
+  scaling (a = 2.0 u, v_max 0.3); `py/remote_neuro.py` now only refuses Pi limits below the network's.
+  Not yet re-run at the new limits: `py/gateb_design.py`, `py/catch_study.py`, the swing-up study, Gate B's PENDING rows.
+- **B6 (streams) and B4 (0.8 m/s) not run.**
+- **Stall-guard false trips.** B1 counted 3 and B2 1, although the loop sent a command every tick (no gap between
+  ticks, worst lateness ≤ 0.06 ms). Two B1 reps carry the trace of a short brake (5 m/s² rep 1, 6 m/s² rep 1: Axis
+  speed vs integrated command 1.0–1.3 against ≤ 0.2 elsewhere); all passed their touches. Probable cause, not yet
+  shown by a test: in `axis.cpp:71-75` the step thread reads the time before it loads `lastAccelCmdUs`; a command
+  stored in between makes the unsigned difference wrap to ~2^32 µs, which reads as a stale command. Each such trip
+  brakes for about one step-thread period.
 | **The control loop stalls during a run.** The Axis keeps executing the last ACCELERATE command, so a 0.4 s stall at 10 m/s² adds 4 m/s. A 377 ms stall happened in the mock on 11-20 while the Pi was busy. The overrun check only acts after the stall. | **Stall guard** (`Axis::setCommandWatchdog`, on only in `--mode actuator`): with no new command for 20 ms the step thread, which keeps running during a stall, brakes the cart to standstill at the ladder's hardest acceleration. In the simulated rig a 0.4 s stall at 10 m/s² peaks at 0.40 m/s with the guard and 2.3 m/s without (`actuator_stall_guard_brakes_the_cart`). The late RUN then aborts, and `reps.csv` records each rep's worst loop lateness (`worst_late_ms`). A cap on the Axis maxSpeed was rejected: its acceleration taper would cut into the rungs. Also keep the Pi idle during blocks (no builds, no other SSH sessions). |
 | Slips on the way out and back cancel in the net touch error. | The one-way legs of B5b, and the pendulum fit of each leg. |
 

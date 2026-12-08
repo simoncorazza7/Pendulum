@@ -83,8 +83,8 @@ TEST(actuator_params_from_config) {
     CHECK_EQ(c.reps, 2);
     CHECK_NEAR(c.touch_pass, 3, 1e-12);
     CHECK_NEAR(c.touch_fail, 8, 1e-12);
-    CHECK_NEAR(c.mover.a_brake, 1.0, 1e-12);                  // balance.a_brake
-    CHECK_NEAR(c.hold_a, 1.0, 1e-12);
+    CHECK_NEAR(c.mover.a_brake, 7.0, 1e-12);                  // balance.a_brake (Stage 0.9: 0.7 x a_rel)
+    CHECK_NEAR(c.hold_a, 7.0, 1e-12);
     const std::vector<rt::ActRung> g = rt::buildActRungs(c);
     CHECK_EQ(g.size(), static_cast<std::size_t>(7));
     for (const rt::ActRung& r : g) CHECK(r.runnable);

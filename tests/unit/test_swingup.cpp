@@ -137,7 +137,7 @@ TEST(swingup_operator_go_removes_energy_and_quit_stops_hard) {
 TEST(swingup_params_from_config) {
     const rt::SwingUpConfig c = rt::swingUpFrom(Config::fromFile("config/pendctl.conf"));
     CHECK_NEAR(c.a_pump, 1.1, 1e-12);
-    CHECK_NEAR(c.pid.a_max, 2.0, 1e-12);                      // the balance session's reduced limits
+    CHECK_NEAR(c.pid.a_max, 7.0, 1e-12);                      // the balance session's limits (Stage 0.9: 70 %)
     CHECK_NEAR(c.theta_sw * 180 / kPi, 10.0, 1e-9);
     CHECK(c.e_abort > c.e_ref);
     CHECK_NEAR(c.coast * 180 / kPi, 60.0, 1e-9);              // final-approach coast on since 2026-12-05

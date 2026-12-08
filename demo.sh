@@ -14,7 +14,7 @@ Stage 1 balance demo (pendctl --mode balance): HARDWARE ACTION, the cart will mo
   2. Cart roughly in the middle of the track, not on a switch (push it by hand: the driver is off).
   3. Pendulum hanging; nothing on the track; hands away from the belt and pulleys.
   4. A spare 1 A fuse for the VMOT line at hand.
-Limits: a_max 2 m/s^2, v_max 0.3 m/s, soft limits +-150 mm about the track centre.
+Limits: a_max 7 m/s^2 (Stage 0.9: 70 % of the proven maximum), v_max 0.3 m/s, soft limits +-150 mm about the track centre.
 TXT
 read -r -p "All four checked? Type yes to start: " ok
 [ "$ok" = "yes" ] || { echo "not started"; exit 1; }
