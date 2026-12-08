@@ -96,7 +96,8 @@ First attempts, kept as lessons:
   plus STOPPING. Like the damp runtime, it carries its own aborts; the hand-catch supervisor and its golden tests are
   untouched.
   - **Pumping:** Åström–Furuta with a cap (`swingup.a_pump` 0.75), k_e 1.0, target `swingup.e_ref` +0.3 %, plus cart
-    centring 2 rad/s. The v_max taper and a_max come from the balance PID.
+    centring 2 rad/s. a_max comes from the balance PID; the speed taper goes toward `swingup.v_pump` (0.3 m/s since
+    2026-12-08, when balance.v_max went to 0.42; 0 = the balance PID's v_max).
   - **Hand-over:** |θ_f| < 10° and |θ_f + θ̇/ω₀| < 6°, with the integrator pre-load. Then the balance PID, angle only.
   - **Normal ends:** PUMP ends on energy above +10 %, 40 s, or the operator's Enter, going to DAMP_OUT. BALANCE ends on
     the soft limit, θ_abort, 30 s, or Enter, going to BRAKE → DAMP_OUT. DAMP_OUT runs the same law toward the hanging

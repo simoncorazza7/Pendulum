@@ -237,6 +237,7 @@ SwingUpConfig swingUpFromSession(const Config& cfg, const SessionConfig& sc) {
     u.preload = cfg.getBool("swingup.preload");
     u.coast = cfg.getDouble("swingup.coast_deg") * kDeg;
     u.coast_e = cfg.getDouble("swingup.coast_e");
+    u.v_pump = cfg.getDouble("swingup.v_pump");
     if (!(u.a_pump > 0 && u.a_damp > 0 && u.a_pump <= u.pid.a_max && u.a_damp <= u.pid.a_max))
         throw std::runtime_error("swingup.a_pump / a_damp must be in (0, balance.a_max]");
     if (!(u.k_e > 0 && u.e_abort > u.e_ref && u.e_ref > -0.05 && u.kx >= 0 && u.kv >= 0 && u.kick_time > 0))
@@ -245,6 +246,8 @@ SwingUpConfig swingUpFromSession(const Config& cfg, const SessionConfig& sc) {
         throw std::runtime_error("swingup.theta_sw_deg / u_sw_deg / quiet_deg / v_sw out of range (theta_sw < theta_abort)");
     if (!(u.coast >= 0 && u.coast < 180 * kDeg && u.coast_e > 0.5 && u.coast_e < 1.05))
         throw std::runtime_error("swingup.coast_deg must be in [0, 180), swingup.coast_e in (0.5, 1.05)");
+    if (!(u.v_pump >= 0 && u.v_pump <= u.pid.v_max))
+        throw std::runtime_error("swingup.v_pump must be in [0, balance.v_max] (0 = balance.v_max)");
     return u;
 }
 

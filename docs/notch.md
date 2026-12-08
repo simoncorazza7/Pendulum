@@ -111,3 +111,7 @@ At the onset the notch would have sent 7× less 28 Hz command, and the balancing
 of the command per 1 s window (the analysis above), the number of 30 s balances, and the saturation. If it holds,
 set `ctrl.notch_f = 28.2` in the config. If the mode moves (a mechanical change), re-measure it (`py/osc_speed.py`)
 and move f₀.
+
+With it, `balance.v_max` went from 0.3 to 0.42 m/s (`stage0_9_actuator.md`, Results): a 7 m/s² catch reaches 0.3 m/s from rest
+in about 40 ms, and in `2026-12-08T13-07-13_balance` run 2 the speed limit, not the clip, ended the catch. Pumping
+keeps 0.3 (`swingup.v_pump`).

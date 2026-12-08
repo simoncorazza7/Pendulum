@@ -80,6 +80,9 @@ struct SwingUpConfig {
     // is added earlier, at the bottom: use a larger e_ref with it (0.02 in the 2026-12-05 study).
     double coast = 0.0;                 // rad, no pumping while |theta_f| < coast (0 = off)
     double coast_e = 0.96;              // energy (1 = upright) from which the coast applies
+    // Speed cap of KICK, PUMP and DAMP_OUT (their authority tapers toward it, as the balance PID's toward v_max);
+    // 0 = the balance PID's v_max. Lets BALANCE run a higher v_max than pumping was tuned for (docs/notch.md).
+    double v_pump = 0.0;                // m/s
     int remote_delay = 1;               // ticks (>= 1)
     int remote_max_miss = 5;            // consecutive BALANCE ticks without the command
     std::uint32_t epoch_base = 0;       // the hand-over starts epoch epoch_base + 1 (the PC resets its PID)

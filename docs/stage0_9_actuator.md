@@ -1,6 +1,6 @@
 # Stage 0.9: actuator capability
 
-**Status (2026-12-08): blocks B0, B1, B2, B3, B5a and B5b run on the rig, every rep passed: a_rel ≥ 10 m/s² up to 0.6 m/s (Results). Config at 70 %: a_max and the brakes 7 m/s², balance.v_max kept at 0.3 m/s; B6 and B4 not run.**
+**Status (2026-12-08): blocks B0, B1, B2, B3, B5a and B5b run on the rig, every rep passed: a_rel ≥ 10 m/s² up to 0.6 m/s (Results). Config at 70 %: a_max and the brakes 7 m/s², balance.v_max 0.42 m/s with pumping kept at 0.3 m/s (`swingup.v_pump`); B6 and B4 not run.**
 
 Earlier status (2026-11-20): tooling built and tested on the PC and the Pi.
 - Done: commit `94de94c` was pushed to the Pi. `make` gave 0 warnings and `make test` passed 106/106 there.
@@ -335,6 +335,11 @@ FINISHED with the driver off; `throttled=0x0` after the session. Homing spans 58
   `ctrl.v_max` 0.42. **`balance.v_max` stays 0.3:** at 0.42 the simulated swing-up never passes its hand-over speed
   gate (`swingup_pumps_hands_over_balances_and_brings_it_down` and 6 other swing-up tests fail; at a_max 7 with
   v_max 0.3 they all pass, hand-over at 13.9 s, 30 s balanced). Raising it needs the swing-up's own speed cap first.
+  **Raised to 0.42 the same day** (after session `2026-12-08T13-07-13_balance`, run 2: a catch at a_max 7 met the
+  0.3 m/s limit 3 times in 1.2 s, the command was cut to 0 there, and the cart ended at the soft limit). The swing-up
+  got its own cap, `swingup.v_pump` = 0.3 (KICK, PUMP and DAMP_OUT taper toward it; 0 = balance.v_max), so pumping is
+  unchanged and only BALANCE runs at 0.42. PC tests: all pass, hand-over at 13.9 s and 30 s balanced as before, peak
+  pumping speed 0.284 m/s (`swingup_v_pump_caps_pumping_only`); the same with `ctrl.notch_f` 28.2.
   The test on the Axis cap now asks for 1.5 × a_max at v_max (13.6 m/s² at ctrl.v_max 0.42, against 7). The evolved network keeps its own
   scaling (a = 2.0 u, v_max 0.3); `py/remote_neuro.py` now only refuses Pi limits below the network's.
   Not yet re-run at the new limits: `py/gateb_design.py`, `py/catch_study.py`, the swing-up study, Gate B's PENDING rows.

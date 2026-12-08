@@ -142,6 +142,31 @@ TEST(swingup_params_from_config) {
     CHECK(c.e_abort > c.e_ref);
     CHECK_NEAR(c.coast * 180 / kPi, 60.0, 1e-9);              // final-approach coast on since 2026-12-05
     CHECK_NEAR(c.coast_e, 0.98, 1e-12);
+    CHECK_NEAR(c.pid.v_max, 0.42, 1e-12);                     // balancing (Stage 0.9: 70 % of 0.6 m/s)
+    CHECK_NEAR(c.v_pump, 0.3, 1e-12);                         // pumping keeps the speed cap it was tuned at
+    Config bad = Config::fromFile("config/pendctl.conf");
+    bad.setFromAssignment("swingup.v_pump=0.5");              // above balance.v_max
+    CHECK_THROWS(rt::swingUpFrom(bad));
+    bad.setFromAssignment("swingup.v_pump=-0.1");
+    CHECK_THROWS(rt::swingUpFrom(bad));
+}
+
+// swingup.v_pump caps KICK / PUMP / DAMP_OUT only: with it at the old 0.3 and balance.v_max at 0.42, the pumping
+// phase never exceeds 0.3 m/s by more than the taper's overshoot, and the hand-over still comes.
+TEST(swingup_v_pump_caps_pumping_only) {
+    const hw::SimHwParams p = swingSim();
+    const rt::SwingUpConfig c = rigSwing(p);
+    CHECK(c.v_pump > 0 && c.v_pump < c.pid.v_max);
+    SwingRun r(c, p);
+    double vpump = 0;
+    r.until(60000, [&](int) {
+        if (r.rt.phase() == rt::SwingPhase::Pump) vpump = std::max(vpump, std::fabs(r.sim.v()));
+        return r.rt.phase() == rt::SwingPhase::Balance;
+    });
+    CHECK(r.rt.phase() == rt::SwingPhase::Balance);
+    CHECK(vpump < c.v_pump + 0.02);
+    std::cout << "    v_pump " << c.v_pump << ", v_max " << c.pid.v_max << ": peak |v| while pumping " << vpump
+              << " m/s, hand-over at " << r.ticks * kTs << " s\n";
 }
 
 // Final-approach coast (swingup.coast_deg): while pumping, once the energy is >= coast_e and |theta_f| < coast,

@@ -42,14 +42,16 @@ void SwingUpRuntime::enter(SwingPhase p, const char* why) {
     still_ = 0;
 }
 
-// Pumping / damping / kick commands: a_max and the authority taper toward v_max of the balance PID.
+// Pumping / damping / kick commands: a_max of the balance PID, and its authority taper toward the pumping speed
+// cap v_pump (the balance PID's v_max when v_pump is 0).
 double SwingUpRuntime::limitPump(double a, double v) const {
     const core::PidParams& p = c_.pid;
+    const double vmax = c_.v_pump > 0 ? c_.v_pump : p.v_max;
     a = std::clamp(a, -p.a_max, p.a_max);
-    const double w = p.v_taper * p.v_max;
+    const double w = p.v_taper * vmax;
     auto taper = [w](double margin) { return w > 0 ? std::clamp(margin / w, 0.0, 1.0) : (margin > 0 ? 1.0 : 0.0); };
-    if (a > 0) a *= taper(p.v_max - v);
-    if (a < 0) a *= taper(p.v_max + v);
+    if (a > 0) a *= taper(vmax - v);
+    if (a < 0) a *= taper(vmax + v);
     return a;
 }
 
