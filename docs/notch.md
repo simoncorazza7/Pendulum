@@ -1,10 +1,10 @@
 # A 28 Hz notch on the PID output (2026-12-08)
 
-Status: **built and tested on the PC and in simulation; off by default (`ctrl.notch_f = 0`); on the rig in 2 sessions
-with `--set ctrl.notch_f=28.2` (13:07, and 13:32 with balance.v_max 0.42): no 28 Hz oscillation (Rig results).**
+Status: **on by default since 2026-12-08 (`ctrl.notch_f = 28.2`), after 2 rig sessions with `--set ctrl.notch_f=28.2`
+(13:07, and 13:32 with balance.v_max 0.42): no 28 Hz oscillation (Rig results). `--set ctrl.notch_f=0` turns it off.**
 Code: `src/core/pid.{h,cpp}` (`PidParams::notch_f`, `notch_q`, `notchCoeffs`), its Python mirror
 `py/pendel/control.py` (`notch_coeffs`), the golden case `pid_notch` (`py/make_golden.py`), the study
-`py/notch_study.py`. Switch it on for a run with `--set ctrl.notch_f=28.2`.
+`py/notch_study.py`.
 
 ## Why
 
@@ -102,7 +102,7 @@ At the onset the notch would have sent 7× less 28 Hz command, and the balancing
   case `pid_notch` (a quantised 28 Hz wobble, long periods) matches Python with worst difference 0.
 - `pid_notch_removes_28_hz_and_keeps_the_balance_band`, `pid_notch_starts_without_a_transient_and_passes_dc`,
   `pid_validate_rejects_bad_params` (notch_f in [0, 200) Hz, Q in [0.3, 20]), `params_load_from_the_rig_config`
-  (off by default).
+  (on, 28.2 Hz, since 2026-12-08).
 - The whole test suite with `ctrl.notch_f = 28.2` in the config: every simulated catch, cascade and swing-up passes
   (swing-up: hand-over at 13.9 s and 30 s balanced, as without; cart range within 4 mm).
 
@@ -121,9 +121,8 @@ still wanders (to +133 mm of the 150 mm soft limit), the known open problem.
 
 ## On the rig (next)
 
-`./swingup.sh --set ctrl.notch_f=28.2` and `./demo.sh --set ctrl.notch_f=28.2`, at a_max 7. Judge by the 28 Hz band
-of the command per 1 s window (the analysis above), the number of 30 s balances, and the saturation. If it holds,
-set `ctrl.notch_f = 28.2` in the config. If the mode moves (a mechanical change), re-measure it (`py/osc_speed.py`)
+The notch is in the config, so `./swingup.sh` and `./demo.sh` use it. Not yet run with it: `./demo.sh` (hand
+catches). Judge by the 28 Hz band of the command per 1 s window, the number of 30 s balances, and the saturation. If the mode moves (a mechanical change), re-measure it (`py/osc_speed.py`)
 and move f₀.
 
 With it, `balance.v_max` went from 0.3 to 0.42 m/s (`stage0_9_actuator.md`, Results): a 7 m/s² catch reaches 0.3 m/s from rest

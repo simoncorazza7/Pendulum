@@ -25,7 +25,7 @@ TEST(params_load_from_the_rig_config) {
     CHECK_NEAR(b.pid.ki, g * 4 * w0 * w0 * 0.5 * w0 / (w0 * w0), 1e-9);
     CHECK_NEAR(b.sup.theta_abort, 22 * 3.141592653589793 / 180, 1e-12);
     CHECK(b.sup.axis_a * (1 - b.pid.v_max / b.sup.axis_v) > 1.5 * b.pid.a_max);   // Axis cap at v_max (13.6 m/s^2) well above a_max (7)
-    CHECK_EQ(b.pid.notch_f, 0.0);                             // the notch is off unless asked for (docs/notch.md)
+    CHECK_NEAR(b.pid.notch_f, 28.2, 1e-12);                   // on since 2026-12-08 (docs/notch.md, Rig results)
     CHECK_NEAR(b.pid.notch_q, 2.0, 1e-12);
 
     const rt::DampConfig d = rt::dampFrom(cfg);
