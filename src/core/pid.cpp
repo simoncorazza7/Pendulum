@@ -16,6 +16,14 @@ double taper(double margin, double width) {
 
 }
 
+NotchCoeffs notchCoeffs(double f0, double q, double dt) {
+    const double w = 2.0 * kPi * f0 * dt;
+    const double c = std::cos(w);
+    const double alpha = std::sin(w) / (2.0 * q);
+    const double n = 1.0 + alpha;
+    return {1.0 / n, -2.0 * c / n, 1.0 / n, -2.0 * c / n, (1.0 - alpha) / n};
+}
+
 PidResult pidStep(const PidParams& p, const PidState& s, double theta, double v_cart, double dt,
                   const double* velEst) {
     // Derivative of the measurement (not of the error), filtered.
@@ -24,7 +32,24 @@ PidResult pidStep(const PidParams& p, const PidState& s, double theta, double v_
     const double vel_f = velEst ? *velEst : s.vel_f + alpha * (vel_raw - s.vel_f);
 
     const double e = theta - p.theta_ref;
-    const double u = p.kp * e + p.ki * s.integral + p.kd * vel_f;
+    const double u_raw = p.kp * e + p.ki * s.integral + p.kd * vel_f;
+
+    // Notch on the output (off with notch_f = 0): removes the loop's gain at the drive-side mode.
+    double nx1 = s.n_x1, nx2 = s.n_x2, ny1 = s.n_y1, ny2 = s.n_y2;
+    bool primed = s.n_primed;
+    double u = u_raw;
+    if (p.notch_f > 0.0) {
+        if (!primed) {
+            nx1 = nx2 = ny1 = ny2 = u_raw;
+            primed = true;
+        }
+        const NotchCoeffs k = notchCoeffs(p.notch_f, p.notch_q, dt);
+        u = k.b0 * u_raw + k.b1 * nx1 + k.b2 * nx2 - k.a1 * ny1 - k.a2 * ny2;
+        nx2 = nx1;
+        nx1 = u_raw;
+        ny2 = ny1;
+        ny1 = u;
+    }
 
     // Saturation with authority taper near +-v_max: no more acceleration toward the limit.
     const double w = p.v_taper * p.v_max;
@@ -51,7 +76,12 @@ PidResult pidStep(const PidParams& p, const PidState& s, double theta, double v_
     next.vel_f = vel_f;
     next.prev_theta = theta;
     next.has_prev = true;
-    return PidResult{a_cmd, next, u, e, vel_raw, saturated};
+    next.n_x1 = nx1;
+    next.n_x2 = nx2;
+    next.n_y1 = ny1;
+    next.n_y2 = ny2;
+    next.n_primed = primed;
+    return PidResult{a_cmd, next, u, e, vel_raw, saturated, u_raw};
 }
 
 double cartThetaRef(const PidParams& p, double x_cart, double v_cart, double x_int, bool* clamped) {
@@ -93,6 +123,8 @@ std::string validate(const PidParams& p) {
     if ((p.cart_kx > 0 || p.cart_kv > 0 || p.cart_ki > 0) && !(p.cart_theta_max > 0))
         return "cart_theta_max must be > 0 when the outer loop is on (cart_kx, cart_kv or cart_ki > 0)";
     if (!(p.cart_i_max >= 0 && p.cart_i_max <= p.cart_theta_max)) return "cart_i_max must be in [0, cart_theta_max]";
+    if (!(p.notch_f >= 0 && p.notch_f < 200)) return "notch_f must be in [0, 200) Hz (0 = off)";
+    if (p.notch_f > 0 && !(p.notch_q >= 0.3 && p.notch_q <= 20)) return "notch_q must be in [0.3, 20]";
     if (p.cart_ki > 0 && !(p.cart_i_max > 0)) return "cart_i_max must be > 0 when cart_ki > 0";
     return "";
 }

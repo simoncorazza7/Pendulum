@@ -77,6 +77,8 @@ BalanceConfig balanceFrom(const Config& cfg) {
     b.pid.cart_theta_max = cfg.getDouble("ctrl.cart_theta_max_deg") * kDeg;
     b.pid.cart_ki = cfg.getDouble("ctrl.cart_ki");
     b.pid.cart_i_max = cfg.getDouble("ctrl.cart_i_max_deg") * kDeg;
+    b.pid.notch_f = cfg.getDouble("ctrl.notch_f");
+    b.pid.notch_q = cfg.getDouble("ctrl.notch_q");
     const std::string why = core::validate(b.pid);
     if (!why.empty()) throw std::runtime_error("controller parameters: " + why);
     b.est_kind = estimatorKind(cfg.getString("ctrl.estimator"));

@@ -52,7 +52,7 @@ PidParams basic() {
 TEST(pid_golden_matches_python) {
     auto cases = readCsv("tests/golden/pid_cases.csv");
     auto rows = readCsv("tests/golden/pid_golden.csv");
-    CHECK(cases.size() == 3);
+    CHECK(cases.size() == 4);
     CHECK(rows.size() > 5000);
     std::map<std::string, PidParams> params;
     for (const auto& c : cases) {
@@ -60,6 +60,7 @@ TEST(pid_golden_matches_python) {
         p.kp = num(c[1]); p.ki = num(c[2]); p.kd = num(c[3]); p.a_max = num(c[4]); p.v_max = num(c[5]);
         p.v_taper = num(c[6]); p.i_max = num(c[7]); p.i_delay = num(c[8]); p.theta_ref = num(c[9]);
         p.vel_fc = num(c[10]);
+        p.notch_f = num(c[11]); p.notch_q = num(c[12]);
         CHECK_EQ(core::validate(p), std::string());
         params[c[0]] = p;
     }
@@ -221,6 +222,69 @@ TEST(pid_validate_rejects_bad_params) {
     p = basic(); p.v_taper = 0;           CHECK(!core::validate(p).empty());
     p = basic(); p.vel_fc = -1;           CHECK(!core::validate(p).empty());
     p = basic(); p.a_max = 0;             CHECK(!core::validate(p).empty());
+    p = basic(); p.notch_f = -1;          CHECK(!core::validate(p).empty());
+    p = basic(); p.notch_f = 250;         CHECK(!core::validate(p).empty());
+    p = basic(); p.notch_f = 28.2; p.notch_q = 0.1;   CHECK(!core::validate(p).empty());
+    p = basic(); p.notch_f = 28.2;        CHECK_EQ(core::validate(p), std::string());
+}
+
+// The notch (docs/notch.md): a sine through a P-only controller; gain and lag over the last 2 s of 6 s (whole
+// periods at 1.5 and 3 Hz, so the projection on sin/cos is unbiased).
+namespace {
+double notchedAmplitude(double f, double notch_f, double* lagDeg = nullptr) {
+    PidParams p;
+    p.kp = 50; p.a_max = 1e6; p.v_max = 1e3; p.notch_f = notch_f; p.notch_q = 2.0;
+    PidState s;
+    const double dt = 0.002, A = 0.01, w = 2 * 3.141592653589793 * f;
+    double peak = 0, sx = 0, cx = 0;
+    const int n = 3000, tail = 1000;
+    for (int k = 0; k < n; ++k) {
+        const auto r = pidStep(p, s, A * std::sin(w * k * dt), 0.0, dt);
+        s = r.state;
+        if (k >= n - tail) {
+            peak = std::max(peak, std::fabs(r.u));
+            sx += r.u * std::sin(w * k * dt);
+            cx += r.u * std::cos(w * k * dt);
+        }
+    }
+    if (lagDeg) *lagDeg = -std::atan2(cx, sx) * 180 / 3.141592653589793;
+    return peak / (p.kp * A);
+}
+}
+
+TEST(pid_notch_removes_28_hz_and_keeps_the_balance_band) {
+    double lag15 = 0, lag3 = 0;
+    const double g28 = notchedAmplitude(28.2, 28.2), g28off = notchedAmplitude(28.2, 0);
+    const double g15 = notchedAmplitude(1.5, 28.2, &lag15), g3 = notchedAmplitude(3.0, 28.2, &lag3);
+    const double g25 = notchedAmplitude(25.0, 28.2), g32 = notchedAmplitude(32.0, 28.2);
+    std::cout << "    notch 28.2 Hz Q 2: gain 1.5 Hz " << g15 << " (lag " << lag15 << " deg), 3 Hz " << g3 << " (lag "
+              << lag3 << " deg), 25 Hz " << g25 << ", 28.2 Hz " << g28 << ", 32 Hz " << g32 << "; off at 28.2 Hz "
+              << g28off << "\n";
+    CHECK(g28 < 0.02);
+    CHECK(g28off > 0.99);
+    CHECK(g15 > 0.99 && g15 < 1.01 && lag15 > 0 && lag15 < 3.0);
+    CHECK(g3 > 0.97 && g3 < 1.01 && lag3 > 0 && lag3 < 5.0);
+    CHECK(g25 < 0.5 && g32 < 0.5);
+}
+
+TEST(pid_notch_starts_without_a_transient_and_passes_dc) {
+    PidParams p = basic();
+    p.ki = 0; p.kd = 0; p.notch_f = 28.2;
+    PidState s;
+    for (int k = 0; k < 200; ++k) {
+        const auto r = pidStep(p, s, 0.02, 0.0, 0.002);
+        s = r.state;
+        CHECK(close(r.u, p.kp * 0.02, 1e-12, 1e-12));
+        CHECK_EQ(r.u_raw, p.kp * 0.02);
+    }
+    // a step after that: the notch output overshoots briefly and settles back to the new value
+    double last = 0;
+    for (int k = 0; k < 500; ++k) {
+        const auto r = pidStep(p, s, 0.03, 0.0, 0.002);
+        s = r.state;
+        last = r.u;
+    }
+    CHECK(close(last, p.kp * 0.03, 1e-9, 1e-9));
 }
 
 TEST(delay_line_delays_by_n_samples) {

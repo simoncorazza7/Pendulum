@@ -32,6 +32,9 @@ struct PidParams {
     double cart_theta_max = 0;   // rad, clamp of the outer loop's angle reference
     double cart_ki = 0;      // 1/s^3, Stage 3b: outer-loop integral, -cart_ki * x_int in a_d (removes the parking offset)
     double cart_i_max = 0;   // rad, clamp of |cart_ki x_int| / g
+    double notch_f = 0;      // Hz, notch on the controller output u before the saturation (0: off); the ~28 Hz
+                             // drive-side mode (docs/notch.md)
+    double notch_q = 2.0;    // quality factor of that notch (centre / -3 dB width)
 };
 
 struct PidState {
@@ -41,15 +44,19 @@ struct PidState {
     double prev_theta = 0;   // rad, previous measured angle (valid if has_prev)
     bool has_prev = false;
     double x_int = 0;        // m*s, Stage 3b: integral of the cart position (cascadeStep only)
+    double n_x1 = 0, n_x2 = 0;   // m/s^2, notch: u_raw one and two samples ago
+    double n_y1 = 0, n_y2 = 0;   // m/s^2, notch: its output one and two samples ago
+    bool n_primed = false;       // notch history filled (on the first sample, with that sample: no start transient)
 };
 
 struct PidResult {
     double a_cmd;            // m/s^2, saturated command
     PidState state;          // state for the next sample
-    double u;                // m/s^2, unsaturated controller output
+    double u;                // m/s^2, unsaturated controller output (after the notch, if on)
     double e;                // rad, error theta - theta_ref
     double vel_raw;          // rad/s, backward difference
     bool saturated;
+    double u_raw;            // m/s^2, Kp e + Ki I + Kd vel, before the notch
 };
 
 // theta: measured angle from upright, unwrapped (rad). v_cart: realised cart velocity (m/s),
@@ -72,6 +79,11 @@ double cartThetaRef(const PidParams& p, double x_cart, double v_cart, double x_i
 // |cart_ki x_int| <= g cart_i_max. With all cart gains 0 it is exactly pidStep. Mirrors control.cascade_step.
 PidResult cascadeStep(const PidParams& p, const PidState& s, double theta, double x_cart, double v_cart,
                       double dt, const double* velEst = nullptr);
+
+struct NotchCoeffs { double b0, b1, b2, a1, a2; };
+// Second-order notch at f0 (RBJ cookbook, bilinear with prewarp at f0), normalised:
+// y = b0 x + b1 x1 + b2 x2 - a1 y1 - a2 y2. Unity gain at DC and Nyquist, zero at f0. Mirrors control.notch_coeffs.
+NotchCoeffs notchCoeffs(double f0, double q, double dt);
 
 // Empty string if the parameters are usable, otherwise the reason.
 std::string validate(const PidParams& p);
