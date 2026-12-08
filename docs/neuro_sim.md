@@ -234,3 +234,24 @@ So the network balances on the rig as the simulation said it would: the PID's ba
 On the rig: wired PC, `./neuro_remote.sh` first, then `./swingup.sh --remote` on the Pi (the operator's go). The
 Pi's status lines show |PC − local| > 0 once the network has taken over: its shadow PID no longer matches, by design.
 
+
+### 8.1 At the Stage 0.9 limits (2026-12-08)
+
+`logs/2026-12-08T14-00-57_balance` (Pi `071c893`: a_max 7, v_max 0.42, the 28 Hz notch on the Pi's PID; PC
+`py/remote_neuro.py` without a notch; PC at 10.128.110.46, round trip p99.9 1.2 ms, no late replies). Both swing-ups
+handed over and the network balanced, then **both ended at the +x soft limit, after 14.5 s and 4.0 s**. The cart swayed
+as on 12-05 (period 5.1 s, ±110 mm), but about +30 mm off-centre (−79…+139 mm, against −131…+119 on 12-05). No 28 Hz
+oscillation (20–35 Hz band ≤ 0.17 m/s² rms per 1 s), no saturation.
+
+- **Cause: the upright reference.** Mean angle while balancing: −1.26 counts (network, 14:00) and −0.97 / −1.04 counts
+  (the PID, 13:32), against −0.00 / −0.23 on 12-05. The PID's cart integral leans against such an offset; the network
+  has no integral and parks its sway off-centre instead. Next run: `--set encoder.trim=-0.15` on the Pi (−1.15 minus
+  the −1.0-count offset), or `./offset.sh watch --swingup --remote` to measure it first.
+- **Output scale (`--net-a-max`, default 2.0 as evolved).** Rig model, 300 draws of `rig.TEST` at the remote delays,
+  20 s, speed input v / 0.3 m/s and taper at 0.3 or 0.42: 2.0 / 3.0 / 4.5 / 7.0 m/s² · u held 254 / 258 / 261 / 211.
+  No gain up to 4.5 (within sampling noise), clearly worse at 7. Raising the speed-input scaling to 0.42 alone dropped
+  162 → 109 of 200. So the network keeps 2.0 and 0.3; its PID catch uses the Pi's 7 / 0.42.
+- **Notch (`--notch`, default 28.2 Hz, 0 = off).** The Pi's notch acts only on its own PID, so `remote_neuro.py` now
+  applies it to its PID catch (then equal to the Pi's shadow again) and to the network's command each tick, before the
+  taper. Checks in `py/test_remote_neuro.py` (16): 28 Hz band of the command 0.220 → 0.007 m/s², balance band
+  unchanged. Not run in a closed loop with the network yet (the rig model updates the network at 100 Hz only).
