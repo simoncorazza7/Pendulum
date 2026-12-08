@@ -255,3 +255,23 @@ oscillation (20–35 Hz band ≤ 0.17 m/s² rms per 1 s), no saturation.
   applies it to its PID catch (then equal to the Pi's shadow again) and to the network's command each tick, before the
   taper. Checks in `py/test_remote_neuro.py` (16): 28 Hz band of the command 0.220 → 0.007 m/s², balance band
   unchanged. Not run in a closed loop with the network yet (the rig model updates the network at 100 Hz only).
+
+**Second session, `logs/2026-12-08T14-16-56_balance` (PC: `remote_neuro.py` at `51b3c67`, notch on): 4 of 4 swing-ups
+handed over and balanced the full 30 s.** The PC's PID catch now equals the Pi's shadow PID 4 ticks earlier exactly
+(at 14:00, without the notch on the PC, they differed by up to 0.38 m/s²).
+
+| Run | Hand-over | x after 2 s (mean) | Sway period | Max \|v\| | Mean angle | θ rms | 28 Hz band max |
+|---|---|---|---|---|---|---|---|
+| 1 | 16.5 s | −137…+121 mm (+0) | 5.6 s | 180 mm/s | +0.31 counts | 0.56° | 0.075 m/s² |
+| 2 | 26.7 s | −74…+107 (+6) | 6.7 s | 122 | +0.17 | 0.37° | 0.085 |
+| 3 | 24.1 s | −72…+95 (+7) | 6.4 s | 131 | +0.18 | 0.34° | 0.078 |
+| 4 | 15.2 s | −74…+100 (+31) | 6.6 s | 107 | −1.02 | 0.30° | 0.093 |
+
+- **The trim was not applied.** The command line read `--set encoder.trim-=0.15°` (a typo); `config_used.conf` still
+  has −1.15. `Config::setFromAssignment` stores any key and nothing reports keys never read (`Config::unusedKeys()`
+  exists but has no caller), so the override was silently ignored.
+- Without it the offset of this program start was +0.2 counts in runs 1–3: the −1.26 of 14:00 belonged to that
+  start's c_bottom fit, and −0.15 would have pushed these runs about 1.2 counts the other way. Run 4 drifted to
+  −1.0 within the same start, and its sway centre moved to +31 mm, as at 14:00. **The offset moves between program
+  starts and even between runs**, so a fixed trim is not the cure; a per-run estimate (`./offset.sh watch` to measure,
+  an integral-like correction for the network) would be.
