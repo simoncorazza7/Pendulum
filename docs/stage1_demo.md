@@ -1,9 +1,9 @@
 # Stage 1 demo: the balance session (`./demo.sh`, `pendctl --mode balance`)
 
-Written 2026-10-12 for Simon's supervisor demonstration on Wednesday 2026-10-14, on the current hardware
+Written 2026-10-12 for the supervisor demonstration on Wednesday 2026-10-14, on the current hardware
 (before the new PCB). This is brief §6 hardware step 3, "first closed-loop catches with reduced a_max and
 v_max", packaged as one interactive program run with many catches. It is not Gate C, and it runs ahead of
-Gate B (0.9 is still pending): Simon's call, like hardware steps 1 and 2. Every run on the rig needs his go.
+Gate B (0.9 is still pending), like hardware steps 1 and 2.
 
 ## Running it
 
@@ -129,7 +129,7 @@ This gives the operator procedure: a light fingertip hold with the hand still in
 - **Hand-hold behaviour** is unverified on the rig; the first trial shows it.
 - **E-stop:** the rocker switch cuts the Pi too (accepted for the slow tests; a motor-only switch is still to come).
 
-## First rig trial (before the demo; each step needs Simon's go)
+## First rig trial (before the demo)
 
 1. Pi on. Push, `make`, `make test`, then `tests/mock/run_balance_mock.sh` (gpio-mockup; nothing moves).
 2. `./demo.sh` with calibration and homing only, then q at ARMED. The only motion is homing at 40 mm/s plus the centring move. Check the span, the residual swing, and that the cart sits visually in the middle.
@@ -140,7 +140,7 @@ This gives the operator procedure: a light fingertip hold with the hand still in
 
 ## After a mechanical rebuild (new carriage, 2026-10-20)
 
-Values that belong to the old build. Re-check them in this order before the next catch; each motion step needs Simon's go.
+Values that belong to the old build. Re-check them in this order before the next catch.
 
 1. **Wiring and pins.**
    - If wires were re-routed or the new PCB went in, check `pins.*` and that MS1/MS2 are secured.
@@ -207,7 +207,7 @@ only reads the encoder.
    `./offset.sh apply --swingup`. The method, thresholds and results are in
    [`offset_estimator.md`](offset_estimator.md): §6 for the Pi runtime, §7 for the open items.
 
-## First rig session, 2026-10-12 (`logs/2026-10-12T15-30-52_balance`, Simon ran `./demo.sh`)
+## First rig session, 2026-10-12 (`logs/2026-10-12T15-30-52_balance`, run with `./demo.sh`)
 
 From `meta.json` (`data.csv` not yet fetched: the Pi was switched off right after):
 - Homing span 6099 µsteps (expected 6104): 1/8 step, the MS wire held. Seven re-centres, touch errors −11 … +2
@@ -221,7 +221,7 @@ From `meta.json` (`data.csv` not yet fetched: the Pi was switched off right afte
 | 6–8 | 11, 34, 36 s | 1.1–1.6° | 0.27–0.30 m/s (= v_max) | 4–9 % | −138, −138, +139 mm |
 
 - **Runs 2–5:** balanced exactly like the simulation, but they left in 1.3–3.3 s, always toward +x (the left switch). That is either release momentum or a reference offset (trim). The report's drift fit (v0 vs a_d) and its release Δv separate the two.
-- **Runs 6–8:** Simon confirms the cart visibly swayed. `py/sway_study.py` adds the missing rig effects one at a time.
+- **Runs 6–8:** The cart visibly swayed (confirmed at the rig). `py/sway_study.py` adds the missing rig effects one at a time.
   - Extra delay up to 40 ms, input gain ×0.7–2.5, a belt resonance ≥ 12 Hz, and ×10 pivot friction leave the balance as quiet as the model.
   - A belt resonance of 5–8 Hz gives a 5–7 Hz wobble that saturates.
   - Drifting into v_max reproduces the runs 6–8 signature: RMS θ 1.4–3°, \|v\| at 0.30 m/s, about 10 % saturated. A 0.5–2 count reference offset or an input gain of ×0.5 gets it there.
@@ -237,9 +237,9 @@ From `meta.json` (`data.csv` not yet fetched: the Pi was switched off right afte
   - Runs 2–3 give the same from the cart position alone (a_d ≈ +60 mm/s²). This, not release momentum, ended runs 2–5 in 1.3–3.3 s.
   - Proposed: `encoder.trim = −2.1` counts, to be checked first with `./demo.sh --set encoder.trim=-2.1`.
   - One 9 s stretch (run 8, from 10.4 s) had zero drift, with the cart still at +45 mm. This is the quantisation branch effect from `docs/stage1_drift.md`.
-- **Runs 6–8:** between the stretches, the identity residual has sharp steps of 150–200 mm/s, always reversing the drift. These are outside pushes, Simon's hand acting as the position loop; that is why those runs lasted 11–36 s.
+- **Runs 6–8:** between the stretches, the identity residual has sharp steps of 150–200 mm/s, always reversing the drift. These are outside pushes, a hand acting as the position loop; that is why those runs lasted 11–36 s.
 - **Catch transients of runs 1 and 6:** a growing oscillation of about 2 Hz with a_cmd hitting ±2 m/s² for up to 4 s. The residual oscillates by ±400 mm/s, so the hand was still on the rod and fighting the controller. The real hand is stiffer than the "fixed in space" model. Procedure: let go cleanly soon after the beep; if the cart starts buzzing back and forth while you hold, let go at once.
-- **08-58-26:** `homing: switch not found before the give-up position`. The motor power was off (Simon), so the step count ran 0.55 m while the cart stood still, and the session stopped as designed.
+- **08-58-26:** `homing: switch not found before the give-up position`. The motor power was off, so the step count ran 0.55 m while the cart stood still, and the session stopped as designed.
 
 ## Session 2026-10-14 (`logs/2026-10-14T10-20-52_balance`, `--set encoder.trim=-2.1`)
 

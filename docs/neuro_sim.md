@@ -1,6 +1,6 @@
 # Evolved recurrent neurocontrollers in simulation (Pasemann 1998, ENS³)
 
-Status 2026-11-19: simulation only, started on the maintainer's request. 2026-12-05: a PC program runs the candidate
+Status 2026-11-19: simulation only, started on request. 2026-12-05: a PC program runs the candidate
 network as the remote balance controller after a swing-up (section 8; tested in simulation and against `remote-sim`,
 first rig runs the same day: 2 of 2 held 30 s). It is a separate method with its own
 script: `py/neuro/`, `py/neuro_check.py`, `py/neuro_evolve.py`, `py/test_neuro.py`, `./neuro_sim.sh`. It changes nothing

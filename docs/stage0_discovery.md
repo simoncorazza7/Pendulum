@@ -1,6 +1,6 @@
 # Stage 0.1: discovery (2026-10-08)
 
-All read-only. Nothing was built, run, or changed on the Pi except creating the git repo (approved).
+All read-only. Nothing was built, run, or changed on the Pi except creating the git repo.
 
 ## Pi
 | Item | Value | Notes |

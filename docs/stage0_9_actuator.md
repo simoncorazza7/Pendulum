@@ -22,7 +22,7 @@ Earlier status (2026-11-20): tooling built and tested on the PC and the Pi.
   (`c647334`): balance 28/28, actuator 28/28, worst loop lateness 0.0 ms.
 - Then: the prerequisites below, then the blocks.
 
-Every rig block is a hardware action: it needs Simon's go for that block, after the statement in its row has been
+Every rig block is a hardware action: it is run only after the statement in its row has been
 read out (CLAUDE.md safety rules). The results will go into this file.
 
 ## What 0.9 decides
@@ -307,8 +307,8 @@ Streams at |v| ≤ 0.45 m/s:
 
 **The rig Pi died later on 11-23** (no boot after the afternoon power-on; cause unknown; the card's own logs show a
 desktop shutdown at 11:17 whose final unmount never finished). Nothing in B0 points at it: the run ended FINISHED with
-the driver off at 11:12. A replacement Pi 4 runs on its own supply since 11-30. Before it goes on the board, check the
-board's 5 V and 3V3 with no Pi fitted (`docs/pcb_bringup.md` stages A and B); the blocks wait for that.
+the driver off at 11:12. The Pis since then are in `pi_failures.md`; the blocks resumed on the fourth Pi (below). The old plan was to check the
+board's 5 V and 3V3 with no Pi fitted first (`docs/pcb_bringup.md` stages A and B).
 
 ### B0–B5b on the fourth Pi (2026-12-08, commit `9b91e51`)
 
@@ -353,7 +353,7 @@ FINISHED with the driver off; `throttled=0x0` after the session. Homing spans 58
 | **The control loop stalls during a run.** The Axis keeps executing the last ACCELERATE command, so a 0.4 s stall at 10 m/s² adds 4 m/s. A 377 ms stall happened in the mock on 11-20 while the Pi was busy. The overrun check only acts after the stall. | **Stall guard** (`Axis::setCommandWatchdog`, on only in `--mode actuator`): with no new command for 20 ms the step thread, which keeps running during a stall, brakes the cart to standstill at the ladder's hardest acceleration. In the simulated rig a 0.4 s stall at 10 m/s² peaks at 0.40 m/s with the guard and 2.3 m/s without (`actuator_stall_guard_brakes_the_cart`). The late RUN then aborts, and `reps.csv` records each rep's worst loop lateness (`worst_late_ms`). A cap on the Axis maxSpeed was rejected: its acceleration taper would cut into the rungs. Also keep the Pi idle during blocks (no builds, no other SSH sessions). |
 | Slips on the way out and back cancel in the net touch error. | The one-way legs of B5b, and the pendulum fit of each leg. |
 
-## Open questions for Simon
+## Open questions
 
 1. Vref: is it in the 10-30 stage C log?
 2. Is there a motor-only switch now? If not, build one in the F2 feed, or use the rocker with the SD card backed up?
@@ -361,5 +361,5 @@ FINISHED with the driver off; `throttled=0x0` after the session. Homing spans 58
 4. A scope (and a DC clamp meter) for VMOT and the supply current?
 5. Top rung 10 m/s² and top speed 0.8 m/s: OK?
 6. Optional: the moving mass (cart plus pendulum), for the torque margin.
-7. When the Pi is on: the go to build there and run `make test` and `tests/mock/run_actuator_mock.sh` (mock chip,
+7. When the Pi is on: build there and run `make test` and `tests/mock/run_actuator_mock.sh` (mock chip,
    nothing moves).

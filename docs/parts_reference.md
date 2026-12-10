@@ -13,12 +13,12 @@ block noted); **none** = no CAD exists that I could find, so measure the part.
 
 | # | What | Thesis says | Evidence against | Action |
 |---|---|---|---|---|
-| 1 | Linear rail size and length | Text §4.5: "MGN12 … 700mm". BOM note: "ca. 60-70cm, MG12 verbaut" | BOM **link** is `linearfuehrung-mgn15h-600mm` (MGN15H, **600 mm**, roboter-bausatz RBS12934). Simon measured MGN15 hole spacing on the rig (2026-11-03). | Measure the rail length. `ml-first-principles/config/pendel.yaml` `track.rail_length` = 0.70 m cites "thesis BOM: MGN12", which is wrong on the size and possibly on the length. |
+| 1 | Linear rail size and length | Text §4.5: "MGN12 … 700mm". BOM note: "ca. 60-70cm, MG12 verbaut" | BOM **link** is `linearfuehrung-mgn15h-600mm` (MGN15H, **600 mm**, roboter-bausatz RBS12934). The MGN15 hole spacing was measured on the rig (2026-11-03). | Measure the rail length. |
 | 2 | Carriage | BOM row "Linearführungswagen" links an **MGN12C** carriage, note: "bereits bei aktueller Schiene enthalten!" | The note says the rail came with its own carriage, so the MGN12C was probably never fitted. On an MGN15 rail it cannot be. | The carriage is the MGN15H that came with the rail. Check the 4 × M3 holes are on 25 × 25 mm. |
 | 3 | Encoder part number | "B38S6G5-600B-G24N" | Every listing found uses **E38S6G5-600B-G24N**. The thesis photo (Abb. 5) cuts off the first letter. | Read the label. Treat the specs as E38S6G5. |
 | 4 | Bulk capacitor | BOM: "100µF Kondensator" | Schematic (Anhang B): 300 µF | Check the part on the board. |
 | 5 | Pull-ups | 4 × 8 kΩ | The new PCB uses 4.7 kΩ (encoder) and 10 kΩ (switches), per `CLAUDE.md` | Only matters when reading the thesis schematic. |
-| 6 | Pi RAM | BOM link: 4 GB | The original rig Pi was 1 GB (`stage0_discovery.md`). The replacement since 2026-10-23 is 4 GB. | None. |
+| 6 | Pi RAM | BOM link: 4 GB | The original rig Pi was 1 GB (`stage0_discovery.md`). The Pi 4B fitted 2026-10-23 to 12-02 was 4 GB; the Pi on the board since 2026-12-03 is a Pi 3 Model B with 1 GB (`pi_failures.md` §3). | None. |
 
 ## 2. Links in the thesis (complete)
 

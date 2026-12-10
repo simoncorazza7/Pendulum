@@ -30,7 +30,7 @@ Contents
 - **Pendulum**: a threaded rod with a weight, screwed onto the shaft of a **quadrature encoder**
   (600 pulses/rev). Counting both edges of both channels gives **2400 counts/rev = 0.15° per count**.
 - **Two limit switches** near the ends of the ~0.5 m track (normally open, pulled up: 1 = free, 0 = pressed).
-- **Raspberry Pi 4** runs everything: it reads the encoder and switches on GPIO pins and drives the
+- **A Raspberry Pi** (a Pi 3 Model B since 2026-12-03) runs everything: it reads the encoder and switches on GPIO pins and drives the
   driver's STEP, DIR and EN pins. EN high = driver off (motor unpowered), low = driver on.
 - Power: 24 V supply with 1 A fuses; the Pi gets 5 V from a buck converter on the same supply, so the
   rocker switch (the current emergency stop) cuts the motor and the Pi together.

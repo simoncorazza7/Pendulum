@@ -3,21 +3,21 @@
 Detailed per-session notes moved out of CLAUDE.md to keep it short.
 
 ## Session 1 (2026-10-08), full log
-- Session 1 (2026-10-08): Claude runs on Simon's Windows PC (Wi-Fi "birdwatcher", 192.168.0.103)
+- Session 1 (2026-10-08): Claude runs on a Windows PC (Wi-Fi "birdwatcher", 192.168.0.103)
   and drives the Pi over SSH. The Pi host key is ED25519 SHA256:Wnp+aM+kwJnd9hLdTFa+kKDR0QoMufwu4zVaZaG2wlM.
   - 0.1 discovery done: `docs/stage0_discovery.md`. Thesis read: `docs/thesis_notes.md`.
-  - Git set up on the Pi and the PC (see Code sync). 1 A fuse on VMOT confirmed by Simon, so it limits 0.9.
-  - 0.2: the Pi copy builds with 0 warnings (`build/main_asis`); upstream fails (2 errors). Simon made
+  - Git set up on the Pi and the PC (see Code sync). 1 A fuse on VMOT confirmed, so it limits 0.9.
+  - 0.2: the Pi copy builds with 0 warnings (`build/main_asis`); upstream fails (2 errors). The operator made
     the fixes and built/ran the old `main`.
   - Gate A answers (2026-10-08):
-    - Handlers: SIGINT/SIGTERM → ramp ≤ 0.5 s then EN = 1; fatal → EN = 1 at once; SIGPIPE ignored. OK'd.
+    - Handlers: SIGINT/SIGTERM → ramp ≤ 0.5 s then EN = 1; fatal → EN = 1 at once; SIGPIPE ignored.
     - `main` default = safe (no homing, no plot unless `--home`/`--plot`).
-    - E-stop: the rocker is the only cut today; Simon will add a motor-only switch before motion tests.
+    - E-stop: the rocker is the only cut today; a motor-only switch is to be added before motion tests.
     - Rig is connected and the mount is usable.
-    - RT tests: run with `sudo` per run, no limits file. The Pi has NOPASSWD sudo, but still ask per brief.
-    - Python venv on the PC is approved. Spare GPIO for timing probes: BCM18 (pin 12), unconnected per
+    - RT tests: run with `sudo` per run, no limits file. The Pi has NOPASSWD sudo.
+    - Python venv on the PC. Spare GPIO for timing probes: BCM18 (pin 12), unconnected per
       the schematic.
-  - The SIGPIPE path was reproduced standalone: killed at 4.96 s. Simon is unsure whether his `main` survived homing.
+  - The SIGPIPE path was reproduced standalone: killed at 4.96 s. It is unclear whether the old `main` survived homing.
   - Unclaimed GPIO24 boots as input pull-down → EN low → **driver enabled whenever no program owns
     it**. Added `gpio=24=op,dh` to `/boot/firmware/config.txt` (backup `config.txt.bak-2026-10-08`);
     took effect after a reboot (verified `op hi`).

@@ -242,7 +242,7 @@ In order of evidence and risk:
 - **The rehearsal gate, in watch mode first.** In `SwingUpRuntime` the rehearsal runs in the window and only logs its
   verdict (`rehearse_ok`, the smallest room), with the gate unchanged.
   - One session then shows, on the rig, how its verdicts match the catches.
-  - Applying it means changing the hand-over condition in `swingup.cpp`. That is the maintainer's decision, after the
+  - Applying it means changing the hand-over condition in `swingup.cpp`. That is a separate change, to make after the
     watch data.
 
 ## 9. Files

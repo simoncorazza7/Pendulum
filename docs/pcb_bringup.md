@@ -1,6 +1,6 @@
 # Carrier PCB bring-up (KiCad 10 design in `pcb/`, DRC of 2026-09-25)
 
-Simon soldered the new carrier PCB on 2026-10-21. This is the test procedure, from no power to the motor. Each stage
+The new carrier PCB was soldered on 2026-10-21. This is the test procedure, from no power to the motor. Each stage
 starts only once the one before has passed.
 
 | Stage | Setup | How | What it proves |

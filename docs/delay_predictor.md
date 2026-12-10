@@ -1,7 +1,7 @@
 # Remote delay compensation: a state predictor on the PC (simulation + PC program, 2026-11-30)
 
 Status: built and tested on the PC (simulation, linear analysis, and the PC program end to end over loopback against a
-fake Pi). **Not run on the rig** (the rig Pi is down; each rig run needs the operator's go). The Pi side is unchanged:
+fake Pi). **Not run on the rig** (written on 2026-11-30, while the rig Pi was down; the rig has had a Pi again since 2026-12-03; each rig run needs the operator's go). The Pi side is unchanged:
 no new protocol, no new Pi code. A separate method with its own scripts: `py/remote_pred.py` (the PC program),
 `./predict_sim.sh` (studies and checks), `py/predict/`. `py/remote_ctrl.py` (the plain PC program) keeps working as
 before; its only change is one line that passes the Pi's `delay_ticks` to the controller object.
@@ -220,7 +220,7 @@ python py/remote_pred.py --host pendel.local           instead of   python py/re
   - The two programs really answer differently.
   - `remote_pred.py` reads `plant.*` from the config.
 
-## 6. On the rig (each run needs the operator's go; the rig Pi is down at the time of writing)
+## 6. On the rig (each run needs the operator's go)
 
 1. **No motion:** `build/pendctl --mode remote-sim` on the Pi (docs/remote.md, procedure step 1), with
    `python py/remote_pred.py` on the PC. Check that the link holds, the PC processing time in the PC's summary, 0

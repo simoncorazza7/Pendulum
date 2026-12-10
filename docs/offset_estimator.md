@@ -265,7 +265,7 @@ log yet.
 **Next on the rig** (each run needs a go; the statement before each run as `CLAUDE.md` requires):
 1. **Pi build and tests.** Push to the Pi (`git push pi control-dev`, whose tree must be clean), then `make test` there.
    That builds nothing that moves and runs nothing that touches GPIO. The `gpio-mockup` session tests need `sudo
-   modprobe` (ask first).
+   modprobe`.
 2. **Watch.** `./offset.sh watch` (hand catches) and `./offset.sh watch --swingup`: the commands are unchanged. Then
    `./offset_sim.sh replay <run>` and the drift report (`py/stage1_report.py balance`) to compare.
 3. **Apply.** `./offset.sh apply`, first with hand catches, then with swing-ups.

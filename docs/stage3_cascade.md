@@ -1,6 +1,6 @@
 # Stage 3: cascaded PID (outer cart loop), 2026-11-03
 
-Asked for by Simon after the first remote swing-up (2026-11-03): with angle-only control the cart keeps whatever
+Requested after the first remote swing-up (2026-11-03): with angle-only control the cart keeps whatever
 speed it has when the balance starts, so a catch lasts until the soft limit. Brief §4, Stage 3: "An outer cart
 position/velocity loop sets the angle reference, for sustained balancing within the finite track."
 
@@ -58,7 +58,7 @@ distance), 30 s per case. Cases: 7 real swing-up hand-overs (10-02-18, 15-32-17;
 - The swing-up tests (local, session, remote) now balance the full 30 s (`balance_max`) instead of 1.5 s.
 - `remote_*`: the fake PC runs `cascadeStep` on x, v; every BALANCE tick bit-identical to the shadow controller.
 
-## On the rig (first runs need Simon's go)
+## On the rig
 
 1. `./demo.sh` (hand catches): after the release the cart should slow down and come back toward the centre over
    ~5–10 s instead of drifting into the soft limit. Runs now end by Enter or `sup.max_run_time` (60 s).

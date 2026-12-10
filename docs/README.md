@@ -1,6 +1,6 @@
 # Pendel documents
 
-Every document in the project, what it covers, and how current it is, as of 2026-11-30. New here? Start with
+Every document in the project, what it covers, and how current it is, as of 2026-12-10. New here? Start with
 [`../HANDOVER.md`](../HANDOVER.md).
 
 **Current values** (gains, limits, plant) are in [`../config/pendctl.conf`](../config/pendctl.conf) and
@@ -35,7 +35,7 @@ Status words:
 | [`../README.md`](../README.md) | The front page | Current |
 | [`../CLAUDE.md`](../CLAUDE.md) | Working rules for Claude Code sessions (safety, conventions), system facts, the model, the stage plan, a short status | Current (rewritten 2026-11-30, operator-neutral) |
 | [`../CONTROL_BRIEF.md`](../CONTROL_BRIEF.md) | The original brief: ground rules, model, staged roadmap, Gates A–C, deliverables | The plan of record. Stages 2b, 3 and 4 were started early as exceptions (`CLAUDE.md`, Scope). |
-| [`status_log.md`](status_log.md) | The run-by-run log of every session from 2026-10-08 to 11-23, moved unchanged from `CLAUDE.md`. New sessions add one dated line at the end. | Record, in the shorthand of the day. The 11-04 to 11-20 sessions are in `stage3_cascade.md`. |
+| [`status_log.md`](status_log.md) | The run-by-run log of every session from 2026-10-08 to 2026-12-10: the entries to 11-23 were moved unchanged from `CLAUDE.md`. New sessions add one dated line at the end. | Record, in the shorthand of the day. The 11-04 to 11-20 sessions are in `stage3_cascade.md`. |
 | [`session_log.md`](session_log.md) | Detailed notes of the sessions on 2026-10-08 and 2026-10-09 | Record. Stops on 2026-10-09; later sessions are in `status_log.md` and the topic notes. |
 
 ## Controllers and modes: design and rig results
@@ -46,8 +46,9 @@ Status words:
 | [`swingup_notes.md`](swingup_notes.md) | Swing-up by energy pumping: theory, feasibility study, implementation, the first rig test (2026-10-14), and in §8 the 2026-11-03 tuning behind today's defaults | Current |
 | [`remote.md`](remote.md) | Remote mode (controller on the PC): how it works, remote swing-up, choosing the delay, procedure, the link quality of the rig sessions after 2026-11-03, files, open items | Current |
 | [`stage3_cascade.md`](stage3_cascade.md) | Stage 3 cascade (outer cart loop) and Stage 3b (cart integral, hand-over speed gate); the rig sessions of 2026-11-04 to 11-20 (37 sessions), including the finding that the speed gate passes hand-overs it should refuse | Current |
-| [`stage0_9_actuator.md`](stage0_9_actuator.md) | Stage 0.9, the actuator test: what it decides, prerequisites, tooling, rig blocks, pass criteria | Plan. The tooling was built on the PC on 2026-11-19 (commit `94de94c`) and mock-tested on the Pi (28/28 on 2026-11-23). On the rig only block B0 has run (2026-11-23). |
-| [`neuro_sim.md`](neuro_sim.md) | Evolved neural controllers (Pasemann 1998, ENS³) in simulation, the headroom study (§6), and the network as the remote PC's controller (§8, `./neuro_remote.sh`) | Current. First rig runs 2026-12-05 (2 of 2 held 30 s). |
+| [`stage0_9_actuator.md`](stage0_9_actuator.md) | Stage 0.9, the actuator test: what it decides, prerequisites, tooling, rig blocks, pass criteria | In progress. The tooling was built on the PC on 2026-11-19 (commit `94de94c`) and mock-tested on the Pi (28/28 on 2026-11-23). On the rig, B0 ran on 2026-11-23 and B0–B5b on the fourth Pi on 2026-12-08 (a_max 7, v_max 0.42 written into the config); B4 and B6 have not run. |
+| [`neuro_sim.md`](neuro_sim.md) | Evolved neural controllers (Pasemann 1998, ENS³) in simulation, the headroom study (§6), and the network as the remote PC's controller (§8, `./neuro_remote.sh`) | Current. Rig runs 2026-12-05 (2 of 2 held 30 s) and 2026-12-08 (§8.1). |
+| [`ml_controllers.md`](ml_controllers.md) | Three learned controllers for the remote path, each with its own PC program: PPO (deep reinforcement learning in a randomised simulation of the remote path), MPPI on a dynamics model learned from the rig's logs, and DAgger (a privileged planner distilled into a network); the simulation, the model fit, the comparison with the PID (and a retuned cart loop), stress tests | Simulation and PC tests only (2026-12-09); none of the three has run on the rig. §6 also holds the 2026-12-10 rig trials of the Pi's own cart gain (`ctrl.cart_kx` 2.5 is now the config value). |
 | [`offset_estimator.md`](offset_estimator.md) | The upright-offset estimate carried between catches: method, log replay, simulation, and a port into the Pi runtime (off by default) | In progress since 2026-11-19. Ported to the Pi (`5af4951`, off by default, 113/113 on the Pi); the first rig watch session (2026-11-20) was spoilt by a pivot change, so applying it is not judged yet. |
 | [`calib_bias.md`](calib_bias.md) | Is the start-up c_bottom calibration biased on the 2026-11-02 pivot? (No: unbiased, sd 0.19 count.) A proposed turning-point calibration. | Record, 2026-11-20. Log analysis and simulation only. |
 | [`stage1_drift.md`](stage1_drift.md) | Why the cart drifts under angle-only control; engage on release with pre-load (built, off) | Record, 2026-10-09. Old plant and 20 Hz filter, but the reasoning still holds. |
@@ -58,7 +59,7 @@ Status words:
 |---|---|---|
 | [`pcb_bringup.md`](pcb_bringup.md) | Carrier PCB review findings, bring-up stages A–E, the powered test points | Current. Stages D and E were never logged. |
 | [`../pcb/export/`](../pcb/export/) | Schematic PDF, layout PDF, BOM, Gerbers and drill file of the carrier PCB (KiCad 10) | Exported 2026-11-23 |
-| [`pi_failures.md`](pi_failures.md) | The two rig Pis that died (2026-10-22, 2026-11-23): evidence, what was ruled out, the checklist before the next Pi goes on the board, how to protect the SD card | Record, 2026-11-30 |
+| [`pi_failures.md`](pi_failures.md) | The three rig Pis that died (2026-10-22, 2026-11-23, 2026-12-02): evidence, what was ruled out, the checklist before the next Pi goes on the board, how to protect the SD card; and the fourth Pi, a Raspberry Pi 3 Model B on the board since 2026-12-03 (§3) | Record, updated 2026-12-10 |
 | `Pendel_BOM.xlsx` | Bill of materials workbook: the carrier PCB, its components and the Pi module, with a column guide. Mechanics not yet entered. | Draft, 2026-11-26. Not yet committed. |
 | [`parts_reference.md`](parts_reference.md) | Every part in the thesis, with datasheets and CAD (the CAD is in `cad/`, outside the repo) | Current (2026-11-11) |
 | [`order_links.md`](order_links.md) | Where to buy the parts | Current (links checked 2026-11-11) |
@@ -104,6 +105,9 @@ These read as current, but are not:
 - **`status_log.md`:** it is a record in the shorthand of the day. Its early entries name the original Pi, the old
   step-mode problem and the old plant; the later entries and the topic notes supersede them.
 - **`session_log.md`:** the Pi host key belongs to the original Pi. The current one is in `02` §6.2.
+- **`02` §6.2 and `working_with_the_pi.md`:** they carry the fingerprint `SHA256:S7Xr…` of the Pi on the board since
+  2026-12-03 (a Raspberry Pi 3 B). `SHA256:pCGG…` (third Pi, died 2026-12-02) and `SHA256:+/uY…` (second Pi) appear
+  only as history.
 - **`gateB_report.md`:** it says the new PCB "arrives Wed 2026-10-14". The PCB has been in the rig since 2026-11-02.
 - **`explainer.md` and `pendel_guide.html`:** plant, filter and gains as of 2026-10-12.
 - **`stage0_6_7_10_results.md`, `stage0_11_estimators.md`, `stage1_drift.md`, `gateB_report.md`:** the plant

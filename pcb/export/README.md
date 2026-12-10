@@ -4,7 +4,7 @@ Generated on 2026-11-23 from `pcb/PCB.kicad_sch` and `pcb/PCB.kicad_pcb` with Ki
 was saved with KiCad 10, so KiCad 9 cannot open it. These files are copies: after any change to the design, export them
 again.
 
-Source check: the maintainer confirmed `PCB_6_10_2026.zip` as the latest design. Its design files (board, schematic,
+Source check: `PCB_6_10_2026.zip` was confirmed as the latest design. Its design files (board, schematic,
 project, library tables) are byte-identical to `pcb/` here (board saved 2026-10-06, schematic 2026-10-05). Exporting
 straight from the zip gave the same BOM and Gerbers; only the creation timestamps in the file headers differ.
 

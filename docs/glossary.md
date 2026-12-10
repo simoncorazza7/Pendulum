@@ -124,8 +124,8 @@ Sections: [the rig](#the-rig) · [signs, units and references](#signs-units-and-
 |---|---|---|
 | **Brief** | `CONTROL_BRIEF.md`: the plan of record (ground rules, model, stages, gates). | |
 | **Stages** | The plan's steps. 0: bring-up, audit, identification (0.1–0.12; 0.9 is the actuator test). 1: on-Pi balance PID. 2a/2b: delay, remote controller. 3/3b: cart loop. 4: swing-up. | `CONTROL_BRIEF.md`, `01` §3.8 |
-| **Gates A, B, C** | Review points where work stops for sign-off. A: audit of the thesis code (passed). B: design from measured parameters (draft, waits for 0.9). C: the Stage 1 report (not written). | `gateA_report.md`, `gateB_report.md` |
+| **Gates A, B, C** | Review points where work stops for a review. A: audit of the thesis code (passed). B: design from measured parameters (draft, waits for 0.9). C: the Stage 1 report (not written). | `gateA_report.md`, `gateB_report.md` |
 | **Re-commissioning** | The checks after any mechanical change, before the first catch: θ sign, span, plant, offset. | `stage1_demo.md` |
 | **control-dev, pi, upstream** | `control-dev` is the working branch. The git remote `pi` is the Pi's copy, updated only by `git push pi control-dev`. `upstream` is the thesis repository: never pushed to. | `02` §4 |
-| **ENS³** | Evolved neural controllers (Pasemann 1998), tried in simulation only. | `neuro_sim.md` |
+| **ENS³** | Evolved neural controllers (Pasemann 1998). Studied in simulation; on the rig since 2026-12-05 only as the remote balance controller after a PID catch. | `neuro_sim.md` |
 | **Headroom study** | How many lost catches any controller could save at the current actuator limits (`py/headroom_study.py`). The answer pointed at Stage 0.9. | `neuro_sim.md` §6 |

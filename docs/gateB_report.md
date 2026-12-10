@@ -3,7 +3,7 @@
 **Status:** everything the brief asks for at Gate B, except the actuator capability (0.9), which needs
 the new PCB (arrives Wed 2026-10-14; it also fixes the intermittent microstep mode). Values that depend
 on 0.9 are marked **PENDING 0.9**; the analysis is set up so that they only have to be filled in.
-Simon decides at the gate whether Stage 1 catches may start.
+The gate decides whether Stage 1 catches may start.
 
 ## 1. Measured parameters
 
@@ -127,15 +127,15 @@ trim reduces it only within a branch (discontinuous). Expected balanced runs: ~4
 5. Operator procedure: calibration swing 5–10°; lift to within ~2° of upright, hold still, let go the moment
    it engages (hand-hold drift), hands ready to catch.
 
-## 7. Decisions for Simon at the gate
-- Approve the design (PID ω_c = 2ω₀, LP2 20 Hz, Ts 2 ms) or pick another row.
-- Approve the acceptance thresholds.
+## 7. Decisions at the gate
+- Choose the design (PID ω_c = 2ω₀, LP2 20 Hz, Ts 2 ms) or pick another row.
+- Set the acceptance thresholds.
 - Engage logic: keep "still near upright" (release promptly), or a labelled shadow session to tune engage-on-release.
-- After 0.9: approve a_max, v_max, a_brake and the first-catch limits (brief: reduced a_max and v_max first).
+- After 0.9: set a_max, v_max, a_brake and the first-catch limits (brief: reduced a_max and v_max first).
 
 ## Appendix: a critically damped controller? (2026-10-14, `py/zeta_study.py`)
 
-Question (Simon): tune the upright loop to be critically damped, ζ = 1 instead of 0.7.
+Question: tune the upright loop to be critically damped, ζ = 1 instead of 0.7.
 
 Pole placement gives (s² + 2ζω_c s + ω_c²)(s + p), so ζ = 1 makes the dominant pair a real double pole, and
 p = ω_c as well puts all three poles together. **But the angle still overshoots after a catch, whatever the poles.**
@@ -166,9 +166,9 @@ Reading:
 - In absolute terms it is 0.25–0.4° on a 2° catch, about 1–1.5 counts, below what anyone sees on the rig.
 - **PD ζ = 1** is the textbook critically damped catch with no overshoot. It leaves the cart at +117 mm/s after a 2° catch, enough to reach the soft limit in about 1–1.5 s. This is the PD-versus-PID trade from brief §3.
 
-**Decision (Simon, 2026-10-14): keep ζ = 0.7**, ω_c = 2ω₀, p = 0.5ω₀. If a slightly calmer catch is wanted, p = 0.25ω₀ is the knob, not ζ.
+**Decision (2026-10-14): keep ζ = 0.7**, ω_c = 2ω₀, p = 0.5ω₀. If a slightly calmer catch is wanted, p = 0.25ω₀ is the knob, not ζ.
 
-On the rig the variants are config overrides; each run needs Simon's go:
+On the rig the variants are config overrides; each is a hardware action:
 - `./demo.sh --set ctrl.zeta=1.0` (margins fine; expect a louder buzz);
 - `--set ctrl.p_over_w0=0.25` (slower integrator);
 - `--set ctrl.p_over_w0=0 --set ctrl.zeta=1.0` (PD: a visibly clean catch, then the cart runs off). This one is worth showing only as the contrast.

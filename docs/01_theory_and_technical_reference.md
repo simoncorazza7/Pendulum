@@ -88,7 +88,7 @@ is to keep the pendulum balanced upright by moving the cart, like balancing a br
 | Pendulum | M3 threaded rod with nuts as the weight, screwed into a small pulley hub on the encoder shaft | ω₀ = 4.97 rad/s, i.e. it behaves like a 0.40 m point-mass pendulum |
 | Angle sensor | incremental **quadrature encoder**, 600 pulses/rev | 2400 counts/rev; no index pulse, so the angle is relative |
 | End stops | two normally-open limit switches near the track ends | used for homing, the step-loss audit and as an abort trigger |
-| Computer | **Raspberry Pi 4** (host `pendel`, user `pendel`) on a custom carrier PCB | runs the 500 Hz control loop in C++ (`pendctl`) |
+| Computer | **Raspberry Pi** (a Pi 3 Model B since 2026-12-03; host `pendel`, user `pendel`) on a custom carrier PCB | runs the 500 Hz control loop in C++ (`pendctl`) |
 | Lab PC | Windows PC | development, analysis, and in remote mode the controller itself (`py/remote_ctrl.py`) |
 
 Sources: `docs/thesis_notes.md`, `docs/parts_reference.md`, `docs/pcb_bringup.md`, `config/pendctl.conf`.
@@ -144,7 +144,7 @@ flowchart LR
         DRV["A4988 driver<br/>1/8 step, VMOT 24 V"]
         REG["TSR 3-2450<br/>24 V to 5 V"]
     end
-    subgraph PI["Raspberry Pi 4, host pendel"]
+    subgraph PI["Raspberry Pi, host pendel"]
         PEND["pendctl<br/>500 Hz control loop"]
         LOG[("logs/ run folders")]
     end
@@ -1267,11 +1267,10 @@ Pi's header GPIOs (`docs/stage0_discovery.md`). A boot setting holds GPIO24 high
 | `pcb/` | KiCad design of the carrier PCB | — |
 | `docs/` | this document, the guide, and the dated design notes | — |
 
-> ⚠️ TODO / unverified: **GitHub's `main` is out of date.** GitHub (`origin`,
-> `https://github.com/simoncorazza7/Pendulum.git`) has the branch this document describes, `control-dev` (since
-> 2026-11-19), and an older `main` (`5da1513`) that is internally inconsistent: its Pi code speaks remote protocol
-> version 1, but its `py/remote_ctrl.py` speaks version 4, so remote mode cannot link if both halves come from
-> GitHub `main`. Use `control-dev`; see the guide, §4 ("Getting the code").
+GitHub (`origin`, `https://github.com/simoncorazza7/Pendulum.git`) has the branch this document describes,
+`control-dev` (since 2026-11-19), which stays the working branch. `main` was merged up to it on 2026-12-10; before
+that it was older and internally inconsistent (its Pi code spoke remote protocol version 1, its
+`py/remote_ctrl.py` version 4). See the guide, §4 ("Getting the code").
 
 ### 5.2 Programs and modes
 
@@ -1577,7 +1576,7 @@ re-applied to old data. On the PC, `py/remote_ctrl.py` writes `logs/<time>_remot
 
 | Level | What | How |
 |---|---|---|
-| Unit tests | 95 tests: controller, supervisor, estimator, units, swing fit, SimHw, runtimes, session, swing-up, remote protocol and delay logic, PCB checks | Pi: `make test`; PC: `bash tests/unit/run_pc.sh` (clang++) |
+| Unit tests | 118 tests (2026-12-10): controller, supervisor, estimator, units, swing fit, SimHw, runtimes, session, swing-up, remote protocol and delay logic, PCB checks | Pi: `make test`; PC: `bash tests/unit/run_pc.sh` (clang++) |
 | Golden tests | C++ and Python produce identical numbers for the same inputs | `py/make_golden.py` writes `tests/golden/*.csv` |
 | Closed-loop tests | catches, aborts, sign errors, delays, step loss, the whole session on `SimHw` | inside the unit tests |
 | Mock-chip tests | the real programs on the kernel's simulated `gpio-mockup` chip; every pin write traced | `tests/mock/*.sh` (Pi, sudo) |

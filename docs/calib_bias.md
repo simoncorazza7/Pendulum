@@ -300,7 +300,7 @@ part of §6 or the correlated acceptance test.
    `remote.sh` then behave as today until it is switched.
 3. Watch first: run both in every session and write both values to `meta.json`. Switch only after they agree on the rig.
 4. The reference moves of §7 limit any start-up calibration. The coupling, clamp or rod joint is worth a mechanical
-   check; that is Simon's call.
+   check.
 
 ## 10. Open
 

@@ -1,17 +1,17 @@
-# Rig Pi failures (2026-10-22 and 2026-11-23)
+# Rig Pi failures (2026-10-22, 2026-11-23 and 2026-12-02)
 
-Status: **Record**, written 2026-11-30. Two Raspberry Pi 4s have died in the rig in five weeks. The first death
-has a known cause; the second does not. This note collects the evidence, what was ruled out, and what to do so a
-third Pi does not go the same way. How to operate the rig safely is in `02_setup_and_operation_guide.md`; the
+Status: **Record**, written 2026-11-30, updated 2026-12-10. Three Raspberry Pis have died in the rig in six weeks.
+The first and third deaths have a known cause; the second does not. This note collects the evidence, what was
+ruled out, and what to do so the next Pi does not go the same way. How to operate the rig safely is in `02_setup_and_operation_guide.md`; the
 board's power path and test points are in `pcb_bringup.md`.
 
-| | Pi 1 (original, 1 GB) | Pi 2 (Pi 4B Rev 1.5, 4 GB) | Pi 3 (Pi 4B Rev 1.5, 4 GB) |
-|---|---|---|---|
-| In the rig | until 2026-10-22 | 2026-11-02 to 11-23 (set up 10-23) | set up 2026-11-30, **not yet on the board** |
-| Failure | 2026-10-22: a probe across header pins 1–2 | 2026-11-23: did not boot after a power cut | — |
-| Symptom | spark; red LED on, green dark or solid, no HDMI, no Ethernet link, also alone on USB-C | red and green LEDs solid, 7" display dark, never on the network, also alone on USB-C | — |
-| Cause | 5 V on the Pi's 3.3 V rail | **unknown** | — |
-| Data lost | none known; the October logs had been copied to the PC | none: the 97 run folders that were only on its card were recovered | — |
+| | Pi 1 (original, 1 GB) | Pi 2 (Pi 4B Rev 1.5, 4 GB) | Pi 3 (Pi 4B Rev 1.5, 4 GB) | Pi 4 |
+|---|---|---|---|---|
+| In the rig | until 2026-10-22 | 2026-11-02 to 11-23 (set up 10-23) | 2026-12-02 (set up 11-30) | on the board since 2026-12-03 |
+| Failure | 2026-10-22: a probe across header pins 1–2 | 2026-11-23: did not boot after a power cut | 2026-12-02: failed on the board | — |
+| Symptom | spark; red LED on, green dark or solid, no HDMI, no Ethernet link, also alone on USB-C | red and green LEDs solid, 7" display dark, never on the network, also alone on USB-C | not recorded | — |
+| Cause | 5 V on the Pi's 3.3 V rail | **unknown** | an aluminium heat sink on the A4988 shifted and bridged its coil and logic pins | — |
+| Data lost | none known; the October logs had been copied to the PC | none: the 97 run folders that were only on its card were recovered | none known | — |
 
 The LED signature was the same both times. It does not tell a dead Pi from an SD card it cannot boot from, which is
 why the second failure needed the card checks below.
@@ -90,26 +90,51 @@ The image and the recovered originals are outside the repository, in `sdcard-che
 `rig-pi-sd-2026-11-23.img` with its SHA-256 beside it, and `recovered-logs\`. **Keep the image private:** it holds the
 old Pi's SSH host keys. It is evidence, not a restore image.
 
-## 3. Pi 3 (from 2026-11-30)
+## 3. Pi 3 (2026-11-30 to 12-02) and Pi 4 (from 2026-12-03)
+
+### Pi 3
 
 A Pi 4B Rev 1.5 with 4 GB, on a new 32 GB card with Raspberry Pi OS bookworm, 32-bit (the code uses libgpiod v1;
 Raspberry Pi OS Trixie ships only v2). Host `pendel`, user `pendel`, as before.
 
-Set up and burnt in on its own USB-C supply, **not on the board**: `setup_pi.sh --rig`, a reboot (`pinctrl get 24`
+Set up and burnt in on its own USB-C supply first: `setup_pi.sh --rig`, a reboot (`pinctrl get 24`
 reads `op hi`: driver off), `git push pi control-dev`, `make` with 0 warnings, `make test` 114/114.
 
-It has a new SSH host key (ED25519 `SHA256:pCGGP1Ox2P5+4g0XUuzbphNK/RjUOrrL7iTAvbRg5iI`). On the PC, remove the
+It had a new SSH host key (ED25519 `SHA256:pCGGP1Ox2P5+4g0XUuzbphNK/RjUOrrL7iTAvbRg5iI`). On the PC, remove the
 old one with `ssh-keygen -R pendel.local` before the first login (`02` §6.4).
 
-## 4. Before Pi 3 goes on the board
+Pi 3 was fitted on the board on 2026-12-02 and failed there. The cause was an aluminium heat sink stuck onto the
+A4988 that day: it shifted and bridged the driver's coil pins to its logic pins, and that killed the Pi. The motor
+driver was replaced. Readings from the 12-02 session, with the Pi removed and the encoder and switches unplugged:
+5 V was 5.04 V, 3V3 was 0 V, and there were no shorts. They were taken after the failure and were not logged. The
+failure's symptoms were not recorded.
 
-A second Pi died with the first one's signature, and the board's supply has not been measured since 2026-10-30. So:
-1. **Measure the board with no Pi fitted** (`pcb_bringup.md` stages A and B; this needs a multimeter). Black lead on
+### Pi 4 (from 2026-12-03)
+
+Another Pi was fitted on the board on 2026-12-03 and worked. Read over SSH on 2026-12-10 (nothing changed on it): a
+**Raspberry Pi 3 Model B** Rev 1.2 (4 cores, 1 GB), ED25519 host key
+`SHA256:S7XrJMbc5dcA+S4I1Se6JW9/1XXfxZ4pFMQ+j/45Fg0`; Raspberry Pi OS bookworm, 32-bit armhf, kernel
+6.12.119+rpt-rpi-v7 with voluntary preemption
+(`CONFIG_PREEMPT_VOLUNTARY`; Stage 0's Pi 4 ran a 64-bit PREEMPT kernel, `stage0_discovery.md`, so
+`stage0_5_timing.md` was not measured on this Pi); g++ 12.2, Python 3.11.2, libgpiod 1.6.3. Its setup is what
+`setup_pi.sh --rig` leaves (`gpio=24=op,dh` in config.txt, GPIO24 `op hi` two minutes after boot, user `pendel` in
+group `gpio`). `build/` holds `make`'s binaries of `51b3c67`, up to date, and that `unit_tests` passed 118/118 at the
+config's values (run in a copy of the config and goldens: `ml_controllers.md` §6). **Not recorded yet:** the new
+A4988's Vref, and whether the board's rails were measured with no Pi fitted first. **TODO (handover):** record them
+here and in `CLAUDE.md`.
+
+## 4. Before the next Pi goes on the board
+
+Three Pis have died. The first and third had a cause on the board (a probe, a heat sink short); the second has none
+known. The board's rails were last logged on 2026-10-30. So:
+1. **Look at the A4988 first.** Nothing conductive may be able to touch its pins: a heat sink must be insulated and
+   fixed in place (Pi 3 died of one that was not).
+2. **Measure the board with no Pi fitted** (`pcb_bringup.md` stages A and B; this needs a multimeter). Black lead on
    J2's GND. 5 V at C4 +, 3.3 V at R3's 3V3 end, VMOT at C5 +. Never on the header while powered.
-2. Mount the Pi with the rig off. Switch on, and check from the PC: `vcgencmd get_throttled` must read
+3. Mount the Pi with the rig off. Switch on, and check from the PC: `vcgencmd get_throttled` must read
    `throttled=0x0`, and `pinctrl get 24` must read high (driver off).
-3. Run the PCB stage C test (`./pcbtest.sh C`) and keep its report: it is the new baseline.
-4. Image the card once everything works, and record where the image is (`../HANDOVER.md` §5).
+4. Run the PCB stage C test (`./pcbtest.sh C`) and keep its report: it is the new baseline.
+5. Image the card once everything works, and record where the image is (`../HANDOVER.md` §5).
 
 ## 5. Practice that protects the card and the Pi
 

@@ -1,6 +1,6 @@
 # Remote controller: controller on the PC, Pi as I/O server (brief Stage 2b)
 
-Asked for by Simon on 2026-10-19: "a program to execute on the computer where it communicates with the pi for inputs and
+Requested on 2026-10-19: "a program to execute on the computer where it communicates with the pi for inputs and
 back for outputs. Assume worst case latency (try and test what that is) to keep delay constant."
 
 ## How it works
@@ -84,12 +84,12 @@ Measured so far:
 
 | link | how | round trip p50 / p99.9 / max (ms) | smallest N that covered it |
 |---|---|---|---|
-| localhost, WSL on Simon's laptop | `tests/remote/run_remote_e2e.sh` (C++ link + PC program) | 0.13 / 0.63 / 1.48 | 1 |
+| localhost, WSL on a laptop | `tests/remote/run_remote_e2e.sh` (C++ link + PC program) | 0.13 / 0.63 / 1.48 | 1 |
 | laptop Wi-Fi → router → Pi wired, 10 s | `py/net_probe_*` (Python both ends) | 1.27 / 8.0 / 11.2 | 6 (→ delay_ticks 7) |
-| Simon's wired PC → Pi (2026-11-03, 1.4 min, 42 085 replies, 0 lost) | `remote-sim` + `py/remote_ctrl.py` (`logs/2026-11-03T14-14-50_remote-sim`) | 0.46 / 2.39 / 4.17 | 3 (→ 4) |
+| wired PC → Pi (2026-11-03, 1.4 min, 42 085 replies, 0 lost) | `remote-sim` + `py/remote_ctrl.py` (`logs/2026-11-03T14-14-50_remote-sim`) | 0.46 / 2.39 / 4.17 | 3 (→ 4) |
 | same wired PC, first rig session (2026-11-03, 5.8 min, 172 907 replies, 0 lost) | `./remote.sh` (`logs/2026-11-03T14-32-03_balance`) | 0.41 / 2.50 / 13.2 (clustered stalls) | 7; 6 leaves 2 single late ticks → delay_ticks **6** (the default until 2026-11-04) |
 
-**Current default: `remote.delay_ticks = 4`** (8 ms, PM ≈ 38°), set back by Simon on 2026-11-04: the remote session
+**Current default: `remote.delay_ticks = 4`** (8 ms, PM ≈ 38°), set back on 2026-11-04: the remote session
 `2026-11-04T09-20-36_balance` (146 k replies) had one stall of 14.3 ms, i.e. 7 late replies at 4 ticks with at most 4
 in a row (the abort is at 5; `config/pendctl.conf`, comment on `remote.delay_ticks`).
 
@@ -131,7 +131,7 @@ So the round trips of these runs say nothing about the real Pi; only the PC's an
    - A long run is lost if the ssh session drops; use `tmux` or `nohup` for 10 minutes.
 2. **Set the delay:** `remote.delay_ticks` in `config/pendctl.conf`, or `--set` on the command line.
 3. **A second remote-sim run with that delay:** it must complete with 0 missed ticks.
-4. **Rig (HARDWARE ACTION, with Simon's go):** PC `python py/remote_ctrl.py`, Pi `./remote.sh`.
+4. **Rig (HARDWARE ACTION):** PC `python py/remote_ctrl.py`, Pi `./remote.sh`.
    - It runs the same flow as `./demo.sh`: calibration swing, Enter homes, arms when the link is up and the pendulum
      hangs still, lift, let go at the beep.
    - The status lines show the PC's worst round trip, late replies and missed ticks.
@@ -140,7 +140,7 @@ So the round trips of these runs say nothing about the real Pi; only the PC's an
      `logs/<time>_remote-pc/samples.csv` and `summary.json`.
 
 Windows: the PC program needs only Python 3 (no packages). It raises its own process priority by default (see
-above). If Windows Firewall asks about Python, allow private networks (Simon: fine). Replies to the PC's own HELLO
+above). If Windows Firewall asks about Python, allow private networks. Replies to the PC's own HELLO
 normally pass without a rule.
 
 ## Files

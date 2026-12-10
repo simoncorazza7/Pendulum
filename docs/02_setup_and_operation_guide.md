@@ -221,11 +221,9 @@ The repository's GitHub address, from its configured remote (`git remote -v`):
 https://github.com/simoncorazza7/Pendulum.git
 ```
 
-Use the branch **`control-dev`** (on GitHub since 2026-11-19): everything in these documents describes it.
-
-> ⚠️ TODO / unverified: GitHub's **`main`** (`5da1513`) is older than `control-dev` and inconsistent with itself:
-> its Pi code speaks remote protocol version 1, but its `py/remote_ctrl.py` speaks version 4, so remote mode would
-> never link (§8). Don't use `main` until it is brought up to date.
+Use the branch **`control-dev`** (on GitHub since 2026-11-19): everything in these documents describes it. It is the
+working branch, and GitHub's **`main`** was merged up to it on 2026-12-10 (before that, `main` was older and
+inconsistent with itself: its Pi code spoke remote protocol version 1 and its `py/remote_ctrl.py` version 4).
 
 ### 4.3 Authentication
 
@@ -350,8 +348,10 @@ the PATH (the LLVM installer does not always do it).
 
 ## 6. The Pi: power, network, access
 
-The rig's Raspberry Pi 4 is called `pendel`, its user is `pendel`, and its code lives in `~/Pendel-main` (`~` is its
-home folder).
+The rig's Raspberry Pi is called `pendel`, its user is `pendel`, and its code lives in `~/Pendel-main` (`~` is its
+home folder). The Pi on the board since 2026-12-03 is a **Raspberry Pi 3 Model B** (1 GB) running Raspberry Pi OS
+bookworm, 32-bit; the three before it were lost (`docs/pi_failures.md`). A replacement can be a Pi 4B as well: the
+setup in §6.7 is the same.
 
 ### 6.1 Power and network
 
@@ -382,10 +382,12 @@ SSH opens a terminal on the Pi from your PC.
 ssh pendel@pendel.local
 ```
 
-1. The first time, SSH shows the Pi's **host key fingerprint** and asks whether to continue. The Pi set up on
-   2026-11-30 has the ED25519 fingerprint `SHA256:pCGGP1Ox2P5+4g0XUuzbphNK/RjUOrrL7iTAvbRg5iI` (the Pi of 2026-10-23
-   to 11-23 had `SHA256:+/uYSPx4f31bInTJd3Lgdp3Fgh76LSaEVURRtlaBABE`; `docs/pi_failures.md`). Type `yes` only if it
-   matches. A re-flashed card gets a new key too.
+1. The first time, SSH shows the Pi's **host key fingerprint** and asks whether to continue. The Pi on the board
+   since 2026-12-03 has the ED25519 fingerprint `SHA256:S7XrJMbc5dcA+S4I1Se6JW9/1XXfxZ4pFMQ+j/45Fg0` (read on the Pi
+   over SSH on 2026-12-10). Type `yes` only if it matches. A re-flashed card or another Pi gets a new key. The
+   earlier Pis, which an old entry in your PC's `known_hosts` may still remember (`docs/pi_failures.md`):
+   - 2026-10-23 to 11-23: `SHA256:+/uYSPx4f31bInTJd3Lgdp3Fgh76LSaEVURRtlaBABE`;
+   - 2026-11-30 to 12-02: `SHA256:pCGGP1Ox2P5+4g0XUuzbphNK/RjUOrrL7iTAvbRg5iI`.
 2. Type the Pi's password. Nothing appears while you type; that is normal.
 3. The prompt changes to `pendel@pendel:~ $`. You are now on the Pi. `exit` returns to your PC.
 
@@ -433,7 +435,8 @@ pendel.local"*:
 > no option to change it. Without `.local`, copy logs with `scp` (§6.5).
 
 **"REMOTE HOST IDENTIFICATION HAS CHANGED".** SSH refuses to connect because the Pi's key differs from the one your
-PC remembers. That is expected once if your PC knew the Pi that was replaced on 2026-10-23. Otherwise, stop:
+PC remembers. That is expected once if your PC knew an earlier rig Pi (the Pi was replaced on 2026-10-23, 2026-11-30
+and 2026-12-03, and each has its own key). Otherwise, stop:
 another machine may be answering to that name. Only after you have checked the new fingerprint on the Pi itself
 (§6.2), remove the old entry and log in again:
 
@@ -475,7 +478,8 @@ ssh pendel@pendel.local "cd ~/Pendel-main && make && make test"
 - The second line confirms what is deployed. The third builds everything and runs the unit tests; nothing moves.
 - `make` builds `build/main`, `build/pendctl` and `build/unit_tests`, deleting each old binary first, so a failed
   build never leaves a stale program to run.
-- `make test` ends with `95/95 tests passed` at `fad2469`.
+- `make test` ends with `N/N tests passed`; all must pass. On the rig's Pi all 118 passed at `51b3c67` (2026-12-10,
+  `docs/ml_controllers.md` §6).
 
 **Rules:**
 
@@ -572,9 +576,10 @@ ssh pendel@pendel.local "cd ~/Pendel-main && make && make test"
 ssh pendel@pendel.local "cd ~/Pendel-main && git log --oneline -1"
 ```
 
-All tests must pass (114 on 2026-11-30) and the commit must be the one you pushed.
+All tests must pass (118 on 2026-12-10) and the commit must be the one you pushed.
 
-**6. Record it.** The new fingerprint (step 1), a dated line in `docs/status_log.md`, and an image of the card
+**6. Record it.** The new fingerprint (step 1) in §6.2, `docs/working_with_the_pi.md`, `CLAUDE.md` and
+`docs/pi_failures.md`; the Pi's model; a dated line in `docs/status_log.md`; and an image of the card
 (`HANDOVER.md` §5).
 
 **Doing the repository by hand.** Only if the script cannot be used, and only if `git --version` works on the Pi.
@@ -1027,7 +1032,7 @@ git push pi control-dev
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | `Could not resolve hostname pendel.local` | Git Bash instead of PowerShell; Pi off or still booting; cable | use PowerShell; check power and the Ethernet LEDs; use the IP address (§6.4) |
-| `REMOTE HOST IDENTIFICATION HAS CHANGED` | the Pi was replaced (2026-10-23, 2026-11-30), or a different machine answers | check the new fingerprint on the Pi itself (§6.2), then `ssh-keygen -R pendel.local` (§6.4) |
+| `REMOTE HOST IDENTIFICATION HAS CHANGED` | the Pi was replaced (2026-10-23, 2026-11-30, 2026-12-03), or a different machine answers | check the new fingerprint on the Pi itself (§6.2), then `ssh-keygen -R pendel.local` (§6.4) |
 | `Permission denied (publickey,password)` | wrong password, or the key step was not done | repeat §6.3; check the password |
 | `pendel@pendel.local's password:` on every `ssh`, `scp` or `git push pi` | your key is not on this Pi (a new card has none) | §6.3 (§6.7 step 2) |
 | `py/fetch_runs.py` fails with `Host key verification failed` or `Permission denied` | it runs ssh with `BatchMode`: no prompts, so it needs a key and a known host | log in once by hand (§6.2) and install your key (§6.3) |

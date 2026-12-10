@@ -1,8 +1,8 @@
 # Swing-up by energy pumping: notes and feasibility (2026-10-14)
 
 Brief §4 puts this in **Stage 4** ("energy-based swing-up and hand-over to the balance controller, within track
-limits"). §1–5 are the theory and the feasibility simulation written for the discussion with Simon
-(`py/swingup_study.py`), before anything was built. Simon then pulled swing-up forward: §6 describes its
+limits"). §1–5 are the theory and the feasibility simulation written for the discussion
+(`py/swingup_study.py`), before anything was built. Swing-up was then pulled forward: §6 describes its
 implementation in pendctl (`rt::SwingUpRuntime`, `./swingup.sh`, 2026-10-14) and §7 the first rig test. Since the
 Stage 3 cascade (2026-11-03), the balance phase after the hand-over also runs the cart loop (`docs/stage3_cascade.md`).
 
@@ -90,7 +90,7 @@ First attempts, kept as lessons:
    - Engage through the free-motion path, with pre-load.
    - If the catch fails, fall back to damping (the damp law) and a controlled stop, not more pumping.
 
-## 6. Implementation (2026-10-14; Simon pulled swing-up forward for testing)
+## 6. Implementation (2026-10-14; swing-up pulled forward for testing)
 
 - `rt::SwingUpRuntime` (`src/runtime/swingup.{h,cpp}`) has phases KICK → PUMP → BALANCE → BRAKE → DAMP_OUT → DONE,
   plus STOPPING. Like the damp runtime, it carries its own aborts; the hand-catch supervisor and its golden tests are
@@ -125,7 +125,7 @@ First attempts, kept as lessons:
   reaches the soft limit, a few seconds. The rig's real friction and energy losses may need e_ref or a_pump retuned;
   start conservative.
 
-### Running it (each run needs Simon's go)
+### Running it
 
 `./swingup.sh` gives a checklist; then calibration and homing as in the demo.
 - **The new hazard:** the pendulum sweeps the whole circle around the pivot, with the tip passing the bottom at up to

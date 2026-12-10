@@ -13,7 +13,7 @@ and 2 touches the rig.
    cd Pendel-main
    git switch control-dev
    ```
-   `control-dev` is the current branch (on GitHub since 2026-11-19); GitHub's `main` is older and out of date.
+   `control-dev` is the working branch (on GitHub since 2026-11-19); GitHub's `main` was merged up to it on 2026-12-10.
 3. **Stay current** whenever something new has been pushed: `git pull`.
 
 ## 2. Where to start reading
@@ -63,9 +63,9 @@ commands.
    ```
    type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh pendel@pendel.local "mkdir -p ~/.ssh && chmod 700 ~/.ssh && tr -d '\r' >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"
    ```
-   - Accept the fingerprint only if it is `SHA256:pCGGP1Ox2P5+4g0XUuzbphNK/RjUOrrL7iTAvbRg5iI` (ED25519; the Pi set
-     up on 2026-11-30, `pi_failures.md`). A re-flashed card or another Pi has a new one: check it on the Pi itself
-     (`02` §6.2).
+   - Accept the fingerprint only if it is `SHA256:S7XrJMbc5dcA+S4I1Se6JW9/1XXfxZ4pFMQ+j/45Fg0` (ED25519; the Raspberry
+     Pi 3 Model B on the board since 2026-12-03, read on 2026-12-10, `pi_failures.md` §3). A re-flashed card or
+     another Pi has a new one: check it on the Pi itself (`02` §6.2).
    - Check: `ssh pendel@pendel.local hostname` prints `pendel` without asking for a password.
 3. **Add the Pi as a second place to push to**, on the PC in the repo folder, not in an ssh session on the Pi. Look
    first: `git remote -v` probably lists `pi` already. If not:
@@ -122,7 +122,7 @@ what changed.
 | `fatal: not a git repository` after `git remote add pi …` | you typed it on the Pi (prompt `pendel@pendel:~ $`) | `exit`; type it on the PC, in the repo folder |
 | push: `fatal: 'Pendel-main' does not appear to be a git repository` | the Pi has no repository at `~/Pendel-main` (new or re-flashed card) | "A new or re-flashed Pi" above |
 | `make` on the Pi: `gpiod.h: No such file or directory` | libgpiod isn't installed (`setup_pi.sh` not run on this card); nothing moved | "A new or re-flashed Pi" above, then `make && make test` again |
-| `REMOTE HOST IDENTIFICATION HAS CHANGED` | another machine answers to that name, or your PC still remembers the Pi replaced on 2026-10-23 | stop; check the fingerprint on the Pi itself (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`), then `ssh-keygen -R pendel.local` |
+| `REMOTE HOST IDENTIFICATION HAS CHANGED` | another machine answers to that name, or your PC still remembers an earlier rig Pi (replaced 2026-10-23, 11-30, 12-03) | stop; check the fingerprint on the Pi itself (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`), then `ssh-keygen -R pendel.local` |
 | the build fails on the Pi | the pushed code doesn't compile | fix, commit, push again; never run an old build |
 
 Never `git push --force`.
