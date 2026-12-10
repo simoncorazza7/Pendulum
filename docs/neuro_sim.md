@@ -383,7 +383,7 @@ catch, `logs/2026-12-08T14-16-56_balance`):
 | run 2 | 0.28° | −0.64 | 8 | 17 | 77 | 0.22 | 23.7 | 0.096 | 3.1 |
 | run 3 | 0.32° | −0.53 | 10 | 18 | 29 | 0.25 | 22.3 | 0.098 | 3.1 |
 | run 4 | 0.34° | −0.48 | 10 | 19 | 29 | 0.26 | 21.1 | 0.096 | 2.8 |
-| run 5 (five disturbances) | 1.00° | −1.29 | 28 | 138 | 42 | 0.39 | 25.5 | 0.101 | – |
+| run 5 (five hand taps) | 1.00° | −1.29 | 28 | 138 | 42 | 0.39 | 25.5 | 0.101 | – |
 | **this network, median of 5** | **0.32°** | −0.57 | **10 mm** | **18 mm** | 42 mm | 0.25 | 23.7 | 0.096 | 3.1 s |
 | PID, cart_kx 2.5, median of 9 | 0.40° | −0.80 | 15 mm | 43 mm | 69 mm | 0.20 | 16.6 | 0.076 | 3.1 s |
 | §8 network after a PID catch, median of 4 | 0.35° | +0.18 | 45 mm | 104 mm | 119 mm | 0.17 | 37.3 | 0.068 | 7.0 s |
@@ -393,8 +393,8 @@ catch, `logs/2026-12-08T14-16-56_balance`):
   18 mm); on the rig both are quieter than the simulated disturbance makes them, the network more so.
 - The price is a busier command: Σ|Δa| 24 against 17 m/s² per s and a 28 Hz band about 25 % above the PID's (still
   below the 0.11 of the simulation, no saturation). Worth watching if the drive hums.
-- Run 5: from a quiet balance the angle jumped to 4–6° five times (3, 7, 10, 13, 17 s; |ω| up to 0.6 rad/s; cause not
-  logged, the shape of a tap). Each was caught within ~1 s with the cart back in the middle; the largest took it to
+- Run 5: the operator tapped the pendulum five times (3, 7, 10, 13, 17 s): from a quiet balance the angle jumped to
+  4–6°, |ω| up to 0.6 rad/s. Each was caught within ~1 s with the cart back in the middle; the largest took it to
   138 mm, 12 mm inside the soft limit, at up to 0.43 m/s (the v_max taper). After 19 s the run was as quiet as runs 1–4.
 - Upright offset: −0.5…−0.6 counts in runs 1–4; the cart's mean sat within 2 mm of centre, as the §9 park estimate says
   (10 mm per count, minus the network's 7 mm bias).
