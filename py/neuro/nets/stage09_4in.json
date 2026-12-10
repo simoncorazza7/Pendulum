@@ -1,0 +1,52 @@
+{
+ "n_in": 4,
+ "cls": "t",
+ "hidden": [],
+ "bias": {
+  "4": 0.015718650641596416
+ },
+ "w": [
+  [
+   4,
+   0,
+   0.3352505036173242
+  ],
+  [
+   4,
+   1,
+   1.8032858393989373
+  ],
+  [
+   4,
+   2,
+   0.8399349383668298
+  ],
+  [
+   4,
+   3,
+   0.2734987895842612
+  ]
+ ],
+ "meta": {
+  "stage09": true,
+  "gen": 350,
+  "seed": 4,
+  "every": 1,
+  "fitness": 0.8090533590130629,
+  "inputs": "x/0.15 m, theta/12 deg, v/0.42 m/s, omega/12 deg",
+  "source_run": "logs/2026-12-10T13-32-59_neuro09-4in-e1-seeded-s4",
+  "source_elite": "elite_00350.json",
+  "lineage": "rig4_budget_seeded (rescaled) -> 320 generations (logs/2026-12-10T11-39-33_neuro09-4in-e1-seeded-s1, elite 320) -> 350 generations with 30 % hard-corner catches (this run)",
+  "picked_by": "validation (ml.env seeds 3001/3002, 256 hand-overs + 128 catches, 20 s): 256 + 125 held, the most of the round-2 elites, ties by rms x",
+  "validation_256_128": {
+   "HO": 256,
+   "CA": 125,
+   "HO_rms_x_mm": 22.2
+  },
+  "test_30s": {
+   "handovers": "500/500",
+   "catches": "298/300",
+   "eval": "py/ml/runs/eval_neuro09_2026-12-10T15-52-33.json"
+  }
+ }
+}

@@ -17,5 +17,7 @@ Rig-model results are on the same 300 start states and plants (`rig.TEST`, seed 
 | `rig4_s1.json`, `rig4_s2.json`, `rig4_s3.json` | x, θ, v, the Pi's ω | rig model, 600 generations, no effort budget | kept 85 % each, at 0.29–0.35 m/s² (1.7× the PID) |
 | `rig4_budget_seeded.json` | x, θ, v, ω | 300 generations from `rig4_s1`, PID effort budget, delays 4–7 ticks, late replies | kept 85 %, ends 29–31 mm off centre, 0.18 m/s²; the rig candidate and `py/headroom_study.py`'s default |
 | `rig4_budget_s2.json`, `rig4_budget_s3.json` | x, θ, v, ω | 400 generations from empty networks, same budget and timing | kept 83 % / 81 %, 16 mm, 0.15–0.16 m/s² |
+| `stage09_4in.json` | x, θ, v/0.42, ω | `py/neuro09_evolve.py` on `py/ml/env.py` at a_max 7 / v_max 0.42, from `rig4_budget_seeded` rescaled: 320 + 350 generations (the second with hard-corner catches) | test sets (30 s, `docs/neuro_sim.md` §9): 500/500 hand-overs from the first sample (no PID catch), 298/300 catches, 20 mm, 0.28 m/s²; runs in `py/remote_neuro09.py` |
 
-None of these has run on the rig.
+`rig4_budget_seeded.json` has run on the rig since 2026-12-05 (`docs/neuro_sim.md` §8, after a PID catch); none of the
+others, `stage09_4in.json` included, has run on the rig.

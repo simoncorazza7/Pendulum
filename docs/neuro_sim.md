@@ -275,3 +275,91 @@ handed over and balanced the full 30 s.** The PC's PID catch now equals the Pi's
   −1.0 within the same start, and its sway centre moved to +31 mm, as at 14:00. **The offset moves between program
   starts and even between runs**, so a fixed trim is not the cure; a per-run estimate (`./offset.sh watch` to measure,
   an integral-like correction for the network) would be.
+
+## 9. Re-evolved at the Stage 0.9 limits: the network catches the swing-up itself (2026-12-10)
+
+Simulation and PC tests only; not run on the rig. Asked for by the maintainer on 2026-12-10: make the network use the
+new acceleration and speed limits. A separate method beside §8 (nothing in `py/neuro/rig.py`, `net.py`, `ens3.py`,
+`py/remote_neuro.py` or `./neuro_remote.sh` changed): `py/neuro/stage09.py`, `py/neuro09_evolve.py`,
+`py/neuro09_eval.py`, `py/remote_neuro09.py`, `./neuro09_remote.sh`, checks `py/test_neuro09.py` (18,
+`./neuro09_remote.sh test`). The kept network is `py/neuro/nets/stage09_4in.json`.
+
+**Why the §8 network could not just be scaled up.** It was evolved at 2 m/s², 0.3 m/s and 1 m/s² brakes, and on catches
+within 3.5° and 0.4 rad/s; on the rig a PID catches every engagement and the network takes over later. In the
+remote-path simulation of `docs/ml_controllers.md` §2 (`py/ml/env.py`: a_max 7, v_max 0.42 through the Pi PID's own
+notch-and-taper chain, brakes 7 m/s², swing-up hand-overs as the gate passes them, a wandering upright offset, the slow
+disturbance, late replies, delays 4–7) it holds **0 of 128** validation hand-overs on its own (34 of 64 catches). Its
+weights rescaled to a = 7 u and v / 0.42 m/s (`stage09.from_rig4`, the same small-signal command) hold 43 of 128.
+
+**The method.** ENS³ as in §3, on `py/ml/env.py` instead of `py/neuro/rig.py`:
+- inputs x / 0.15 m, θ / 12°, v / 0.42 m/s, ω / 12° (the SAMPLE packet), optionally a 5th: the clipped integral of x;
+  an update every sample (500 Hz) or every 5; command 7 m/s² · u through `ml/shield.py`; from the first sample of the
+  engagement, hand-overs included (no PID catch);
+- each generation: fresh engagements from `ml.env.TRAIN` (70 % hand-overs), every network on the same engagements with
+  the same random streams (common random numbers, `stage09.TiledRng`), 10 s each; fitness = the paper's performance
+  (§2, per second) − 0.005 per neuron − 0.001 per synapse − 0.5 per m/s² of mean |a| above 0.25 − 0.005 per m/s² per s
+  of command change above 16 (0.25 and 16: the retuned PID's effort);
+- the pick: the saved elite that holds most of the validation sets (`ml.env` seeds 3001 / 3002, 20 s), ties by rms x.
+  The test sets (seeds 1001 / 1002) and the stress tests of `docs/ml_controllers.md` §6 only score the pick, paired
+  engagement for engagement with the controllers evaluated there (`py/neuro09_eval.py` reproduces `ml.evaluate`'s draws,
+  chunks and random streams exactly).
+
+**Runs** (`logs/2026-12-10T11-39-33_neuro09-*`, `…T13-32-5[9]_neuro09-*` and `…T13-33-00_…`; git-ignored):
+- Round 1, 50 networks × 16 engagements, from the rescaled §8 network: 4 inputs at 500 Hz, 5 inputs at 500 Hz and at
+  100 Hz. All three hold 128 of 128 validation hand-overs within ~250 generations. From empty networks (5 inputs) nothing
+  survived a hand-over in 375 generations: the start from the §8 network is what works. Stopped at ~gen 300 (the laptop
+  ran on battery and throttled; the fitness had been flat since ~175).
+- Round 2, 32 engagements a generation, 400 generations, from round 1's best: 4 inputs; 4 inputs with 30 % of the catches
+  from the "hard corner" (`Draw.hc_hard`: falling fast with the cart already on the side it must run to); 5 inputs with
+  the hard corner. On 256 + 128 validation engagements every pick holds 380–381 of 384, the PID at today's config 377:
+  a plateau, not a further gain. The pick is the hard-corner run's elite of gen 350.
+- **The cart integral is never used.** Every 5-input network evolved its weight to ~0 (one at 0.09); they handle the upright
+  offset with a stiff cart term instead (below). The kept network has 4 inputs.
+- Round 1's four candidates were also run on the test sets before round 2 (`py/ml/runs/eval_neuro09_2026-12-10T13-32-19.json`),
+  so those sets were seen once before the pick; the pick itself used validation only.
+
+**The kept network** (`stage09_4in.json`): one output neuron, no hidden units, no recurrence,
+u = tanh(0.016 + 0.335 x/0.15 + 1.803 θ/12° + 0.840 v/0.42 + 0.273 ω/12°), a = 7 u. Linearised:
+
+| a (m/s²) = | θ | ω | x | v | constant |
+|---|---|---|---|---|---|
+| this network | 60.3 | 9.1 | 15.7 | 14.0 | 0.11 |
+| PID at today's config (Kp, Kd; cart_kx 2.5, cart_kv 1.4 through Kp/g) | 62.8 | 6.5 | 16.0 | 9.0 | (+ integrals) |
+| §8 network (a = 2 u) | 64 | 5.4 | 6.3 | 6.6 | |
+
+Evolution arrived at the PID's angle gain and at the cart stiffness of cart_kx 2.5 (set on the rig the same day,
+`docs/ml_controllers.md` §6; the network never saw that config), with about 50 % more damping on both the cart and the
+pendulum, and no integral. The constant 0.11 m/s² would park the cart ~7 mm off centre at zero offset.
+
+**Results** (`py/ml/runs/eval_neuro09_2026-12-10T15-52-33.json`; 30 s; survival, and in brackets held / lost against
+the PID at today's config, `remote_ctrl.py` with cart_kx 2.5, on the same engagements):
+
+| | test hand-overs (500) | test catches (300) | lag +2 ms HO / CA | delay 7 HO / CA | disturbance HO / CA | plant ±5 % HO / CA |
+|---|---|---|---|---|---|---|
+| PID, rig gains of 12-08 (cart_kx 0.6) | 77.0 % | 90.3 % | 77.5 / 82 | 73.0 / 90 | 11.5 / 17 | 72.0 / 88 |
+| PID, today's config (cart_kx 2.5) | 98.0 % | 100 % | 98.0 / 98 | 99.5 / 98 | 93.5 / 98 | 96.0 / 100 |
+| PID + predictor, cart_kx 1.6 | 99.2 % | 100 % | 100 / 97 | 99.5 / 98 | 81.5 / 85 | 99.0 / 100 |
+| MPPI / DAgger | 100 % | 100 % | 100 / 98 | 100 / 98 | 99.5 / 98, 97 | 100 / 100 |
+| **this network** | **100 %** (+10 / −0) | **99.3 %** (+0 / −2) | **100 / 98** (+4 / −0, +0 / −0) | **100 / 98** (+1 / −0, +0 / −0) | **99.0 / 96** (+11 / −0, +0 / −2) | **100 / 98** (+8 / −0, +0 / −2) |
+
+| test hand-overs, medians over the held | rms θ | rms x | max \|x\| | mean \|a\| | Σ\|Δa\| / s | 28 Hz band |
+|---|---|---|---|---|---|---|
+| PID, today's config | 0.46° | 18 mm | 84 mm | 0.27 m/s² | 17.1 | 0.118 m/s² |
+| this network | 0.46° | 20 mm | 60 mm | 0.28 m/s² | 18.2 | 0.093 m/s² |
+| DAgger | 0.50° | 13 mm | 46 mm | 0.22 m/s² | 20.0 | 0.045 m/s² |
+
+So at the Stage 0.9 limits the network takes the swing-up hand-over by itself (the §8 network: 0 %), and against the
+rig's own PID with today's cart gain it holds every hand-over the PID holds plus 10 of 500 (+4 to +11 per stress test),
+at the same angle and effort, with a smaller largest excursion and a lower 28 Hz band. It loses 2 catches the PID
+holds in three of the five conditions (2 of 100–300; not significant, the same few "hard corner" starts every time).
+It matches MPPI and DAgger on hand-overs; they keep the cart nearer the middle (13–15 mm rms) and their 28 Hz band is
+half of it. The remaining weakness is the same as the PID's: no integral, so a large upright offset parks the cart off
+centre (the 12-08 14:00 runs of §8.1). At rest (θ = 0, a = 0) an offset δ parks the cart at x = (60.3 / 15.7) δ,
+10 mm per count, against 64 / 6.3, 27 mm per count, for the §8 network (its 1.26 counts at 12-08 14:00 predict the
++30 mm off-centre sway seen there; this network would park ~13 mm).
+
+**On the rig** (not run; each run needs the operator's go): wired PC, `./neuro09_remote.sh` first (it refuses a Pi
+whose loop.ts, a_max, v_max or delay_ticks differ from what it was evolved for), then `./swingup.sh --remote` on the
+Pi. The network commands from the first sample of each engagement; there is no PID catch, so the Pi's shadow PID
+(|PC − local|) differs from the first tick. PC time per sample 32 µs (median). It depends on the uncommitted
+`py/ml/` package (`env.py`, `shield.py`, `remote.py`; `docs/ml_controllers.md`): commit it with or before this.
