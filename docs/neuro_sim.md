@@ -363,3 +363,38 @@ whose loop.ts, a_max, v_max or delay_ticks differ from what it was evolved for),
 Pi. The network commands from the first sample of each engagement; there is no PID catch, so the Pi's shadow PID
 (|PC − local|) differs from the first tick. PC time per sample 32 µs (median). It depends on the uncommitted
 `py/ml/` package (`env.py`, `shield.py`, `remote.py`; `docs/ml_controllers.md`): commit it with or before this.
+
+### 9.1 First rig session, 2026-12-10 (`logs/2026-12-10T16-13-58_balance`)
+
+`./swingup.sh --remote` on the Pi (binary `071c893`, config with cart_kx 2.5 for its shadow PID), `py/remote_neuro09.py`
+at `34928bc` on the wired lab PC (10.128.110.46; its PC-side log stayed there). **5 of 5 swing-ups handed over and held
+the full 30 s** (`balance_max`), hand-overs at 8.9–9.4°. Link: 218 936 replies, 0 late, 0 missed ticks, round trip p99.9
+1.6 ms. Replaying the logged samples through `stage09_4in.json` reproduces all 75 005 engaged replies in `remote.csv` to
+1e-5 m/s² (float32), and they differ from the Pi's shadow PID from the first sample: the network caught every hand-over
+itself.
+
+Per run, after the first 2 s (medians in the last rows; the PID batch at cart_kx 2.5 of the same morning,
+`logs/2026-12-10T11-17-56_balance` and `T11-25-34`, without the run pushed over by hand; the §8 network after a PID
+catch, `logs/2026-12-08T14-16-56_balance`):
+
+| | rms θ | mean θ | rms x | max \|x\| | max \|x\| first 2 s | mean \|a\| | Σ\|Δa\| / s | 28 Hz band | sway |
+|---|---|---|---|---|---|---|---|---|---|
+| run 1 | 0.27° | −0.57 counts | 8 mm | 16 mm | 61 mm | 0.20 m/s² | 25.4 | 0.092 m/s² | 3.1 s |
+| run 2 | 0.28° | −0.64 | 8 | 17 | 77 | 0.22 | 23.7 | 0.096 | 3.1 |
+| run 3 | 0.32° | −0.53 | 10 | 18 | 29 | 0.25 | 22.3 | 0.098 | 3.1 |
+| run 4 | 0.34° | −0.48 | 10 | 19 | 29 | 0.26 | 21.1 | 0.096 | 2.8 |
+| run 5 (five disturbances) | 1.00° | −1.29 | 28 | 138 | 42 | 0.39 | 25.5 | 0.101 | – |
+| **this network, median of 5** | **0.32°** | −0.57 | **10 mm** | **18 mm** | 42 mm | 0.25 | 23.7 | 0.096 | 3.1 s |
+| PID, cart_kx 2.5, median of 9 | 0.40° | −0.80 | 15 mm | 43 mm | 69 mm | 0.20 | 16.6 | 0.076 | 3.1 s |
+| §8 network after a PID catch, median of 4 | 0.35° | +0.18 | 45 mm | 104 mm | 119 mm | 0.17 | 37.3 | 0.068 | 7.0 s |
+
+- It balances tighter than the rig's PID at today's cart gain: two thirds of its rms x and four fifths of its rms angle, a largest
+  excursion of 16–19 mm against 26–54 mm, and a smaller catch. The simulation had it level with the PID (§9: 20 against
+  18 mm); on the rig both are quieter than the simulated disturbance makes them, the network more so.
+- The price is a busier command: Σ|Δa| 24 against 17 m/s² per s and a 28 Hz band about 25 % above the PID's (still
+  below the 0.11 of the simulation, no saturation). Worth watching if the drive hums.
+- Run 5: from a quiet balance the angle jumped to 4–6° five times (3, 7, 10, 13, 17 s; |ω| up to 0.6 rad/s; cause not
+  logged, the shape of a tap). Each was caught within ~1 s with the cart back in the middle; the largest took it to
+  138 mm, 12 mm inside the soft limit, at up to 0.43 m/s (the v_max taper). After 19 s the run was as quiet as runs 1–4.
+- Upright offset: −0.5…−0.6 counts in runs 1–4; the cart's mean sat within 2 mm of centre, as the §9 park estimate says
+  (10 mm per count, minus the network's 7 mm bias).
