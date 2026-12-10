@@ -208,6 +208,7 @@ def main() -> int:
                     keys = ("ts", "kp", "ki", "kd", "a_max", "v_max", "v_taper", "i_max", "i_delay", "theta_ref", "vel_fc",
                             "cart_kx", "cart_kv", "cart_theta_max", "cart_ki", "cart_i_max")
                     prm = dict(zip(keys, f[4:]))
+                    prm["delay_ticks"] = f[2]          # the Pi's constant command delay (a controller that predicts needs it)
                     ctrl, params_id, epoch, peer = PidController(prm), f[3], None, src
                     print(f"remote_ctrl: Pi {src[0]} params: Kp {prm['kp']:.2f} Ki {prm['ki']:.2f} Kd {prm['kd']:.3f}, "
                           f"a_max {prm['a_max']:.1f} m/s^2, v_max {prm['v_max']:.2f} m/s, cart loop kx {prm['cart_kx']:.2f} "

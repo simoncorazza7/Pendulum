@@ -15,8 +15,11 @@ A 2025/26 bachelor-thesis cart-pole rig, redeveloped in stages from October 2026
 - Started early, as agreed exceptions to the brief's order: swing-up (Stage 4, `./swingup.sh`,
   `docs/swingup_notes.md`); remote controller on the PC (Stage 2b, `./remote.sh`, `docs/remote.md`); cascaded cart
   loop (Stage 3/3b, `docs/stage3_cascade.md`); the upright-offset estimator (`./offset.sh`, off by default,
-  `docs/offset_estimator.md`); evolved neurocontrollers (ENS³, **simulation only**, `./neuro_sim.sh`,
-  `docs/neuro_sim.md`).
+  `docs/offset_estimator.md`); evolved neurocontrollers (ENS³: simulation, `./neuro_sim.sh`, `docs/neuro_sim.md`; on
+  the rig since 2026-12-05, so far only as the remote balance controller after a PID catch: `./neuro_remote.sh` on the
+  PC, then `./swingup.sh --remote`, `docs/neuro_sim.md` §8); three learned remote controllers (PPO, MPPI on a model
+  learned from the logs, DAgger; 2026-12-09, simulation and PC tests only: `./ml_sim.sh`, `./ppo_remote.sh`,
+  `./mppi_remote.sh`, `./dagger_remote.sh`, `docs/ml_controllers.md`).
 - Anything beyond that needs the maintainer's agreement first. Next steps proposed: `HANDOVER.md` §3.5.
 - **A new controller gets its own mode and its own launcher script**, next to `demo.sh`, `swingup.sh`, `remote.sh`.
   Never build it into `swingup.sh` or the swing-up code. Simulation and PC tests first (`docs/01` §3.8).
