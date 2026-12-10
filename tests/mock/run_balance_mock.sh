@@ -37,7 +37,10 @@ OUT=build/balance_mock.out
 FIFO=build/balance_in
 lastdir() { ls -td logs/*_balance | head -1; }
 meta() { python3 -c "import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])" "$(lastdir)/meta.json" "$1"; }
-swing() { sudo python3 tests/mock/swing_gen.py "$DBG" --amp-deg "${2:-5}" --duration "$1" > build/swing_gen.out & }
+conf() { awk -v k="$1" '$1 == k { print $3; exit }' config/pendctl.conf; }
+# The swing the start-up calibration expects: plant.w0 and calib.swing_sigma of the config and 15 deg (it accepts
+# ~12-18 deg since the 2026-11-02 pivot; the old 5 deg default with the old pivot's w0 / sigma never got se low enough).
+swing() { sudo python3 tests/mock/swing_gen.py "$DBG" --amp-deg "${2:-15}" --w0 "$(conf plant.w0)" --sigma "$(conf calib.swing_sigma)" --duration "$1" > build/swing_gen.out & }
 start() { # overrides...: pendctl in the background, stdin from the FIFO (held open by a sleeper)
     rm -f $FIFO; mkfifo $FIFO
     sleep 300 > $FIFO & HOLD=$!
@@ -45,7 +48,9 @@ start() { # overrides...: pendctl in the background, stdin from the FIFO (held o
     PID=$!
 }
 finish() { wait $PID; RC=$?; kill $HOLD 2>/dev/null; wait $HOLD 2>/dev/null; rm -f $FIFO; }
-say() { echo "$1" > $FIFO; }
+say() { # a write that waits at most 3 s: if pendctl has already exited, nobody reads the FIFO
+    timeout 3 bash -c 'echo "$1" > "$2"' _ "$1" "$FIFO" || echo "    (pendctl no longer reads its input)"
+}
 waitfor() { # pattern, timeout s: 0 when it appeared in $OUT
     local i
     for ((i = 0; i < $2 * 10; i++)); do grep -q "$1" $OUT 2>/dev/null && return 0; sleep 0.1; done
@@ -115,7 +120,7 @@ check "B5 finished" 1 "$(grep -c 'session finished' $OUT)"
 en=$(sets $EN); check "B5 last EN write 1" 1 "${en: -1}"
 check "B5 logs written" 1 "$([ -s "$(lastdir)/data.csv" ] && echo 1 || echo 0)"
 
-echo "== B6 full homing with switches timed for a 6104-usteps span, arms, q: stops and ends"
+echo "== B6 full homing with switches timed for a 5788-usteps span, arms, q: stops and ends"
 reset_inputs; trace_start; swing 12
 start
 waitfor '^calib: accepted' 20
@@ -124,8 +129,8 @@ waitfor 'seeking the RIGHT' 5
 sleep 2; setin $LIM_R 0
 waitfor 'seeking the LEFT' 5
 sleep 0.2; setin $LIM_R 1
-# from rest: accelerates for T0 = 1.274 s (half of it lost: 0.64 s), then 533 usteps/s: 6104 usteps ~ 12.1 s
-sleep 11.9; setin $LIM_L 0
+# from rest: accelerates for T0 = 1.274 s (half of it lost: 0.64 s), then 533 usteps/s: 5788 usteps ~ 11.5 s
+sleep 11.3; setin $LIM_L 0
 waitfor 'step mode OK' 5
 sleep 0.2; setin $LIM_L 1
 waitfor 'home: centred' 15
@@ -138,7 +143,7 @@ check "B6 span accepted" 1 "$(grep -c 'step mode OK' $OUT)"
 check "B6 armed" 1 "$(grep -c '^ARMED' $OUT)"
 check "B6 finished" 1 "$(grep -c 'session finished' $OUT)"
 en=$(sets $EN); check "B6 last EN write 1" 1 "${en: -1}"
-check "B6 meta span within 5 %" 1 "$(python3 -c "print(int(abs($(meta span_usteps) - 6104) < 305))")"
+check "B6 meta span within 5 %" 1 "$(python3 -c "print(int(abs($(meta span_usteps) - 5788) < 289))")"
 grep -E "home:|ARMED|STOPPING|run 1|session" $OUT | head -8
 
 echo "== B7 swing-up mode: homing as B6, READY, q: ends without starting a run"
@@ -150,7 +155,7 @@ waitfor 'seeking the RIGHT' 5
 sleep 2; setin $LIM_R 0
 waitfor 'seeking the LEFT' 5
 sleep 0.2; setin $LIM_R 1
-sleep 11.9; setin $LIM_L 0
+sleep 11.3; setin $LIM_L 0
 waitfor 'step mode OK' 5
 sleep 0.2; setin $LIM_L 1
 waitfor 'home: centred' 15

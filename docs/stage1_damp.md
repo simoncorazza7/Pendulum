@@ -3,10 +3,10 @@
 Built on the PC while the Pi was off. Tested in simulation (`tests/unit/test_damp.cpp`, identified
 plant) and syntax-checked against stub headers; the Pi build and the mock-chip run
 (`tests/mock/run_stage1_mock.sh`) come first in the next rig session. **Order:** these are Stage 1
-steps 1–2 ahead of Gate B, which Simon OK'd on 2026-10-09; catches stay behind Gate B (0.9 after the new PCB).
+steps 1–2 ahead of Gate B, decided on 2026-10-09; catches stay behind Gate B (0.9 after the new PCB).
 
 ## Start-up calibration (every program start)
-`rt::SwingCalibrator` collects encoder edge crossings while Simon's small swing (3–8°) decays freely, and
+`rt::SwingCalibrator` collects encoder edge crossings while the small swing (3–8°) decays freely, and
 every 0.5 s fits u = c + e^{−σt}(a cos wt + b sin wt) over the last 3 s (`core::fitOffset`, w and σ
 from 0.10). It accepts c_bottom when the amplitude is 2–9°, the residual RMS is < 1 count (a hand on the
 rod breaks the free-swing model), se < 0.05 counts, and two consecutive fits agree within 0.2 counts.
@@ -70,14 +70,14 @@ Swing amplitude ≈ (ω₀/g)·aT·2 sin(ω₀T/2). Today's moves reached ~0.43 
   amplitude-corrected frequency (validated on the 09-32-26 free decay), accept 2–20°.
 - **Shadow (`13-36-33_shadow`)**: c_bottom −0.50 counts (se 0.04, 19.6° swing). Armed only when hanging still,
   engaged at +3.9°, aborted at +22.1°, re-armed. θ > 0 with the top toward the LEFT switch and θ < 0 toward the
-  right (Simon confirmed): **θ sign at upright confirmed**; a_cmd had θ's sign 100 %, chain check 0.02 m/s².
+  right (confirmed at the rig): **θ sign at upright confirmed**; a_cmd had θ's sign 100 %, chain check 0.02 m/s².
   0 motor commands. **Gate B item:** one count step kicks ω by ~0.36 rad/s → Kd·ω ≈ ±2.4 m/s² command spikes.
 - **Pulse (`13-40-12_move`)**: 61 steps out/back in 0.4 s; response 3–4 counts, counts rose first (sign OK).
   The 100 mm check (`13-44-03_move`, 307 steps) moved ~23 mm: the driver was in **1/8 step** (≈13 300/m), not
   the morning's half-step, so the cart moved ~4.6 mm and the predicted swing is 4.0 counts (measured ~3.5–4).
   The whole-record fit (k = 0.25 → 1.08 1/m after rescaling) is biased low at this amplitude by Coulomb friction
   (−0.73 counts per period) and quantisation: repeat with a larger swing.
-- **Pulse repeated at the right scale (`13-48-40_move`, 266 steps = 20 mm measured by Simon, 1/8 step held):**
+- **Pulse repeated at the right scale (`13-48-40_move`, 266 steps = 20 mm measured, 1/8 step held):**
   first swing predicted ±17.2 counts, measured ±16; whole-record fit **k = +2.32 1/m = 93 % of ω₀²/g**, positive.
   The remaining few % are consistent with Coulomb friction (linear decay ~1 count/period, faster than the model's
   viscous term). **Input gain and the combined sign θ_sign·x_sign confirmed end to end** (0.10 done).
@@ -86,7 +86,7 @@ Swing amplitude ≈ (ω₀/g)·aT·2 sin(ω₀T/2). Today's moves reached ~0.43 
   |φ'| 1.29 rad/s, a saturated 1 % of the time). **Decay rate 1.019 ± 0.001 1/s vs design ζ_hω₀ = 0.986**
   (open loop 0.012); implied input gain **103 % of ω₀²/g** (pulse: 93 %). Swing gone in ~2.5 s; normal stop,
   driver off. Cart: out to +66 mm (left), settled ~+55 mm, then crept left ~7 mm/s (count-quantised ω
-  spikes, as in the shadow run) to +72 mm (957 steps at 13 333/m). Simon first guessed ~20 mm; on a second look
+  spikes, as in the shadow run) to +72 mm (957 steps at 13 333/m). First guessed ~20 mm; on a second look
   the final position lined up with +72 mm (no ruler). The damping rate also implies the cart followed the steps.
 - **Status:** Stage 1 steps 1 (shadow) and 2 (hanging damping) done, signs/delay/input gain confirmed on the rig.
   Catches (step 3) wait for Gate B, i.e. 0.9 with the new PCB (step mode fixed), and the velocity-estimator choice

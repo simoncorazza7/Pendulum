@@ -68,10 +68,27 @@
                     {
                         if(!rawPosition) stopOnLimit();
                         int usSinceLast = usDelay-waitedUs <= 2* minUsDelay ? usDelay-waitedUs : minUsDelay;
+                        const int wd = watchdogUs.load();
+                        const std::uint32_t nowUs = static_cast<std::uint32_t>(std::chrono::duration_cast<std::chrono::microseconds>(
+                            std::chrono::steady_clock::now().time_since_epoch()).count());
+                        // unsigned difference: exact across the 2^32 us (71 min) wrap
+                        if(wd > 0 && nowUs - lastAccelCmdUs.load() > static_cast<std::uint32_t>(wd)){
+                            // stale command: the control loop has stalled; brake to standstill, never past 0
+                            if(!watchdogActive){ watchdogActive = true; watchdogTrips++; }
+                            double a = watchdogBrake * usSinceLast * 1e-6;
+                            if(std::abs(curSpeed) <= a){
+                                curSpeed = 0;
+                                accumulatedAcceleration = 0;
+                            }else{
+                                accelerate(curSpeed > 0 ? -a : a);
+                            }
+                            break;
+                        }
+                        watchdogActive = false;
                         double maxA = maxAcceleration * usSinceLast * 1e-6 * (maxSpeed - std::abs(curSpeed)) * inverseMaxSpeed;
                         double setA = curTask.arg * usSinceLast * 1e-6;
                         if(setA < -maxA) setA = -maxA;  //cap at maximum allowed Acceleration
-                        if(setA > maxA) setA = maxA; 
+                        if(setA > maxA) setA = maxA;
                         accelerate(setA);
                         if(curSpeed < 0 && direction != 1){
                                 direction = 1;
@@ -276,6 +293,8 @@
             return true;
         }
         bool Axis::setAcceleration(int stepsPerSecond){
+            lastAccelCmdUs = static_cast<std::uint32_t>(std::chrono::duration_cast<std::chrono::microseconds>(
+                std::chrono::steady_clock::now().time_since_epoch()).count());
             clearQueue();
             if(curSpeed == 0){
                 if(stepsPerSecond > 0){
@@ -439,6 +458,13 @@ curSpeed = 0;
         }
         bool Axis::isAccelerating(){
             return activeState == static_cast<int>(MotorState::ACCELERATE);
+        }
+        void Axis::setCommandWatchdog(int timeoutUs, int brakeStepsPerSecond2){
+            watchdogBrake = brakeStepsPerSecond2;
+            watchdogUs = timeoutUs;
+        }
+        std::uint32_t Axis::getWatchdogTrips(){
+            return watchdogTrips;
         }
         bool Axis::limitRightPressed(){
             return gpiod_line_get_value(right_limit_line) == 0;   // NO switch to GND, pulled up

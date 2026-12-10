@@ -8,7 +8,7 @@ The encoder is incremental with no index pulse. Every decoder (old `Encoder` and
 at 0 wherever the pendulum is when the program starts. So **c_bottom is only valid within one run of
 the program**. The 0.7 "re-runnable command" must run on the Pi at start-up, without numpy/scipy:
 1. Identification (0.10, once, on the PC) gives the hanging damped frequency w and decay σ.
-2. At start-up the pendulum hangs. Simon gives it a small swing (2–5°), and the runtime records the edge
+2. At start-up the pendulum hangs. A small swing (2–5°) is given by hand, and the runtime records the edge
    crossings for ~3–5 s.
 3. `core::fitOffset(t, u, w, σ)` (linear least squares: u = c + e^{−σt}(a cos wt + b sin wt))
    returns c_bottom with its standard error. On synthetic data, 3 s give ±0.01 counts.

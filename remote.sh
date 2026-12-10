@@ -16,7 +16,7 @@ Remote balance (controller on the PC): HARDWARE ACTION, the cart will move.
   3. Pendulum hanging; nothing on the track; hands away from the belt and pulleys.
   4. A spare 1 A fuse for the VMOT line at hand.
   5. py/remote_ctrl.py running on the PC (wired), showing "waiting for the Pi".
-Limits as ./demo.sh: a_max 2 m/s^2, v_max 0.3 m/s, soft limits +-150 mm. Arming waits for the PC; a run aborts
+Limits as ./demo.sh: a_max 7 m/s^2, v_max 0.3 m/s, soft limits +-150 mm. Arming waits for the PC; a run aborts
 (controlled stop, on the Pi) if the PC's commands stop arriving. The delay is set by remote.delay_ticks.
 TXT
 read -r -p "All five checked? Type yes to start: " ok

@@ -24,12 +24,13 @@ from pendel.encsim import edge_crossings, encode
 from pendel.estimators import BdLp1, BdLp2
 from pendel.simhw import SimHw, SimHwParams
 from pendel.swingfit import fit_offset_linear
-from pendel.control import PidParams, PidState, design_gains, pid_step
+from pendel.control import PidParams, PidState, cascade_step, design_gains, pid_step
 from pendel.supervisor import (Mode, SupervisorInputs, SupervisorParams, SupervisorState, brake_distance,
                                supervisor_step)
 
 GOLDEN = pathlib.Path(__file__).resolve().parent.parent / "tests" / "golden"
 PARAM_FIELDS = ("kp", "ki", "kd", "a_max", "v_max", "v_taper", "i_max", "i_delay", "theta_ref", "vel_fc")
+PID_CASE_FIELDS = PARAM_FIELDS + ("notch_f", "notch_q")   # pid_cases.csv only (cascade_cases keeps PARAM_FIELDS)
 Q = 2 * math.pi / 2400   # rad per count
 
 
@@ -60,6 +61,16 @@ def cases():
     theta3 = np.where(t < 2.0, 0.3, 0.0) + rng.normal(0, 0.2 * Q, n)
     yield "pid_windup", PidParams(kp=60.0, ki=150.0, kd=5.0, a_max=2.0, v_max=0.8, i_max=1.5, vel_fc=40.0), \
         theta3, np.zeros(n), np.full(n, 0.002)
+
+    # 4) Notch at 28.2 Hz: a slow lean plus a growing 28 Hz wobble of a few counts, quantised; a_max 7. The notch
+    #    keeps the wobble out of the command (it never saturates); a few long periods (the coefficients follow dt)
+    kp, ki, kd = design_gains(4.97, 0.054, 2 * 4.97, 0.7, 0.5 * 4.97)
+    theta4 = 0.01 * np.sin(2 * math.pi * 0.7 * t) + 3 * Q * np.exp(t / 2.5) * np.sin(2 * math.pi * 28.2 * t)
+    theta4 = np.floor(theta4 / Q + 0.5) * Q
+    dt4 = np.full(n, 0.002)
+    dt4[900:910] = 0.0023
+    yield "pid_notch", PidParams(kp=kp, ki=ki, kd=kd, a_max=7.0, v_max=0.3, i_max=1.0, vel_fc=14.0,
+                                 notch_f=28.2, notch_q=2.0), theta4, 0.2 * np.sin(1.1 * t), dt4
 
 
 SUP_PARAM_FIELDS = [f.name for f in fields(SupervisorParams)]
@@ -284,11 +295,41 @@ def render_estimators() -> dict[str, str]:
     return {"estimator_golden.csv": NL.join(est) + NL, "pid_ext_golden.csv": NL.join(pid_lines) + NL}
 
 
+CASCADE_FIELDS = PARAM_FIELDS + ("cart_kx", "cart_kv", "cart_theta_max", "cart_ki", "cart_i_max")
+
+
+def render_cascade() -> dict[str, str]:
+    """Stage 3 cascade (control.cascade_step): the outer loop's reference, inside and beyond its clamp."""
+    NL = chr(10)
+    kp, ki, kd = design_gains(4.97, 0.054, 2 * 4.97, 0.7, 0.5 * 4.97)
+    base = PidParams(kp=kp, ki=ki, kd=kd, a_max=2.0, v_max=0.3, i_max=1.0, i_delay=0.0, theta_ref=-0.0007, vel_fc=14.0)
+    defs = [("rig", replace(base, cart_kx=0.41, cart_kv=1.0, cart_theta_max=math.radians(4), cart_ki=0.05,
+                            cart_i_max=math.radians(2))),
+            ("clamped", replace(base, cart_kx=40.0, cart_kv=8.0, cart_theta_max=math.radians(2), cart_ki=30.0,
+                                cart_i_max=math.radians(1))),
+            ("off", base)]
+    cases_lines = ["case," + ",".join(CASCADE_FIELDS)]
+    rows = ["case,k,theta,x,v,dt,theta_ref,a_cmd,u,integral,vel_f,saturated,x_int"]
+    ts = 0.002
+    for name, p in defs:
+        cases_lines.append(name + "," + ",".join(repr(float(getattr(p, f))) for f in CASCADE_FIELDS))
+        s = PidState()
+        for k in range(3000):
+            t = k * ts
+            th = math.floor((0.02 * math.sin(2 * math.pi * 0.9 * t) + 0.004 * math.sin(2 * math.pi * 7 * t)) / Q) * Q
+            x = 0.12 * math.sin(2 * math.pi * 0.15 * t)
+            v = 0.12 * 2 * math.pi * 0.15 * math.cos(2 * math.pi * 0.15 * t) + 0.25 * math.sin(2 * math.pi * 0.5 * t)
+            a, s, dbg = cascade_step(p, s, th, x, v, ts)
+            rows.append(f"{name},{k},{th!r},{x!r},{v!r},{ts!r},{dbg['theta_ref']!r},{a!r},{dbg['u']!r},"
+                        f"{s.integral!r},{s.vel_f!r},{int(dbg['saturated'])},{s.x_int!r}")
+    return {"cascade_cases.csv": NL.join(cases_lines) + NL, "cascade_golden.csv": NL.join(rows) + NL}
+
+
 def render() -> dict[str, str]:
-    params_lines = ["case," + ",".join(PARAM_FIELDS)]
+    params_lines = ["case," + ",".join(PID_CASE_FIELDS)]
     golden_lines = ["case,k,theta,v_cart,dt,a_cmd,u,integral,vel_f,saturated"]
     for name, p, theta, v, dt in cases():
-        params_lines.append(name + "," + ",".join(repr(float(getattr(p, f))) for f in PARAM_FIELDS))
+        params_lines.append(name + "," + ",".join(repr(float(getattr(p, f))) for f in PID_CASE_FIELDS))
         s = PidState()
         for k in range(len(theta)):
             th, vc, d = float(theta[k]), float(v[k]), float(dt[k])
@@ -306,7 +347,8 @@ def render() -> dict[str, str]:
             **render_supervisor(),
             **render_swing(),
             **render_simhw(),
-            **render_estimators()}
+            **render_estimators(),
+            **render_cascade()}
 
 
 def main() -> None:

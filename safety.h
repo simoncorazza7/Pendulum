@@ -11,7 +11,7 @@
 //   3. installFatalHandlers() and startTerminationWatcher()
 namespace safety {
 
-// Blocks SIGINT/SIGTERM in the calling thread and every thread created after it, so only the
+// Blocks SIGINT/SIGTERM/SIGHUP in the calling thread and every thread created after it, so only the
 // watcher thread receives them. Ignores SIGPIPE (dead gnuplot pipe, vanished TCP client).
 void blockTerminationSignals();
 
@@ -20,8 +20,10 @@ void blockTerminationSignals();
 // (here: one GPIO ioctl that sets EN = 1).
 void installFatalHandlers(void (*emergencyOff)());
 
-// Starts a thread that waits for SIGINT/SIGTERM and calls onTerminate(sig) in normal context.
+// Starts a thread that waits for SIGINT/SIGTERM/SIGHUP and calls onTerminate(sig) in normal context.
 // If onTerminate returns, the process ends with _Exit(128 + sig).
+// SIGHUP (the ssh session or terminal went away) is a controlled stop like Ctrl-C: before 2026-11-30 its default
+// action killed the process at once, mid-move, without braking and with the driver left on.
 void startTerminationWatcher(std::function<void(int)> onTerminate);
 
 }

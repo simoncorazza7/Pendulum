@@ -1,5 +1,6 @@
 #include "hw/pi_hw.h"
 
+#include <cmath>
 #include <stdexcept>
 
 #include "rt/rt.h"
@@ -14,7 +15,7 @@ PiHw::PiHw(const std::string& chipName, const PiPins& pins, bool allowRealChip, 
         gpiod_chip_close(chip_);
         chip_ = nullptr;
         throw std::runtime_error("refusing " + chipName + " ('" + label_ +
-                                 "'): the real rig needs allow_real_chip=true (Simon's go)");
+                                 "'): the real rig needs allow_real_chip=true");
     }
     // Bring-up mode: no homing, EN stays 1 (driver off) until enableDriver().
     axis_ = std::make_unique<Axis>(chip_, pins.step, pins.dir, pins.en, pins.limit_right, pins.limit_left,
@@ -74,5 +75,13 @@ void PiHw::halt() {
 }
 
 bool PiHw::isStopped() { return axis_->isStopped(); }
+
+}
+
+namespace hw {
+
+void PiHw::setCommandWatchdog(double timeoutS, int brakeToggles2) {
+    axis_->setCommandWatchdog(static_cast<int>(std::lround(timeoutS * 1e6)), brakeToggles2);
+}
 
 }

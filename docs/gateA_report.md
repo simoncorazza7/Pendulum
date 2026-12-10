@@ -5,7 +5,7 @@ Evidence tags: **[code]** = from reading the source, **[env]** = observed on the
 
 ## 1. Findings summary
 - Environment: see `stage0_discovery.md`. Pi 4 (1 GB), bookworm armhf, PREEMPT kernel, libgpiod 1.6.3, gnuplot absent.
-- Upstream doesn't compile. The Pi copy (upstream + 2 fixes by Simon) builds with **0 warnings** at
+- Upstream doesn't compile. The Pi copy (upstream + 2 build fixes) builds with **0 warnings** at
   `-Wall`, and 3 benign ones at `-Wextra -Wshadow` (two shadowed names, one unused parameter).
   Kompilierer.sh builds **without optimisation (-O0)**. The prebuilt `main` (54 KB) differs from an
   as-is rebuild (`build/main_asis`, 203 KB), so it was built with other flags or other code.
@@ -14,7 +14,7 @@ Evidence tags: **[code]** = from reading the source, **[env]** = observed on the
 - **[env]** Timer slack of normal (SCHED_OTHER) threads is 50 µs. That matters for the step loop (§2, 9).
 - **[env]** Right now every rig pin reads its SoC default pull (GPIO2 hi via the board's SDA pull-up,
   GPIO9/10/19 lo). With the thesis's 8 kΩ pull-ups connected, GPIO9 (left switch, NO) should read hi.
-  So **the rig appears to be disconnected or unpowered**. Question for Simon.
+  So **the rig appears to be disconnected or unpowered**.
 
 ## 2. Verdicts on the suspected issues (brief §2)
 
@@ -117,7 +117,7 @@ I propose:
 | Everything else | normal | 0 |
 
 This needs RT privileges: either `sudo` per run, or an `/etc/security/limits.d` entry for user `pendel`
-(rtprio, memlock). That's a system change, so ask first.
+(rtprio, memlock). That's a system change, so it is a step of its own.
 
 ## 6. Safety prerequisites before any motion
 1. **E-stop.** Today the only cut is the rocker switch, which also hard-powers-off the Pi (N7).
@@ -128,18 +128,18 @@ This needs RT privileges: either `sudo` per run, or an `/etc/security/limits.d` 
    placed mid-track by hand, driver enabled only for the move, then EN = 1.
 
 ## 7. Test plan (Stage 0, after Gate A)
-"Go" = needs Simon's explicit go and presence at the rig. All motion tests start with 24 V on, cart mid-track.
+"Go" = a hardware action, with someone present at the rig. All motion tests start with 24 V on, cart mid-track.
 
 | Step | What | Motion? | Pass criterion / output |
 |---|---|---|---|
 | 0.3a | bring-up flags, atomics, init fixes, signal handlers; unit tests in sim | no | tests pass; `main` protocol unchanged (scripted TCP check with homing off) |
 | 0.3b | handler check: start bring-up with **driver disabled**, send SIGINT/SIGTERM, read EN with `pinctrl get 24` | no (EN = 1 throughout, STEP not issued) | EN reads 1 after every exit path |
 | 0.4 | ring-buffer logger, CSV + config + git hash, Python venv + plotting | no | sim run → plots |
-| 0.5 | timing probe: control loop at 500 Hz + the step thread toggling a **spare, unconnected GPIO** (pin to be confirmed by Simon) instead of STEP. Fallback is STEP with EN = 1, but the A4988 translator still counts while disabled, so re-enabling snaps the rotor by up to ±2 full steps (≈ ±1.2 mm). Run ≥ 10 min idle and under `stress`-type load (a package; ask); `get_throttled` before/after | no | histograms of wake-up latency, period jitter, step lateness; RT-throttle events |
+| 0.5 | timing probe: control loop at 500 Hz + the step thread toggling a **spare, unconnected GPIO** (pin to be confirmed) instead of STEP. Fallback is STEP with EN = 1, but the A4988 translator still counts while disabled, so re-enabling snaps the rotor by up to ±2 full steps (≈ ±1.2 mm). Run ≥ 10 min idle and under `stress`-type load (a package); `get_throttled` before/after | no | histograms of wake-up latency, period jitter, step lateness; RT-throttle events |
 | 0.6a | encoder by hand (motor off): N turns each way, 20 hard swings return-to-bottom, fast spins; old decoder vs logged raw events | no | N·CPR ± 1; resting count drift = 0 |
 | 0.6b | same with the stepper running (EMI) | **go** | as 0.6a |
 | 0.7 | small free swing → damped-sinusoid fit → c_bottom (sub-count); `pendctl calib-upright` | no | repeatable to < 0.2 count |
-| 0.8a | first motion: 400 µsteps at ≈ 2 cm/s, observe direction; then known-step moves, Simon measures travel | **go** | steps/m ± uncertainty; ×2 settled; +x, +θ sketch |
+| 0.8a | first motion: 400 µsteps at ≈ 2 cm/s, observe direction; then known-step moves, travel measured by hand | **go** | steps/m ± uncertainty; ×2 settled; +x, +θ sketch |
 | 0.8b | slow approach to each switch (no homing code) → switch spacing vs endPos; soft limits ≥ 5 cm inside | **go** | track length; soft limits agreed |
 | 0.9 | moves at rising a, v + step-loss audit at the right switch; 500 Hz ACCELERATE streams (steps, chirp) | **go** each | reliable a_max, v_max; delay; cap; glitches; fuse margin |
 | 0.10 | free swings 5°/10°/30° ×3; hanging accel-pulse test | hand; pulse = **go** | ω₀, b/J (viscous vs Coulomb), ω₀²/g validated |

@@ -1,8 +1,10 @@
 # Swing-up by energy pumping: notes and feasibility (2026-10-14)
 
-Brief §7 puts this in **Stage 4** ("energy-based swing-up and hand-over to the balance controller, within track
-limits"). It is not in the current scope (Stages 0–1), so nothing here is built into pendctl. This is the theory
-and a feasibility simulation for the discussion with Simon (`py/swingup_study.py`).
+Brief §4 puts this in **Stage 4** ("energy-based swing-up and hand-over to the balance controller, within track
+limits"). §1–5 are the theory and the feasibility simulation written for the discussion
+(`py/swingup_study.py`), before anything was built. Swing-up was then pulled forward: §6 describes its
+implementation in pendctl (`rt::SwingUpRuntime`, `./swingup.sh`, 2026-10-14) and §7 the first rig test. Since the
+Stage 3 cascade (2026-11-03), the balance phase after the hand-over also runs the cart loop (`docs/stage3_cascade.md`).
 
 ## 1. Energy and how the cart changes it
 
@@ -88,13 +90,14 @@ First attempts, kept as lessons:
    - Engage through the free-motion path, with pre-load.
    - If the catch fails, fall back to damping (the damp law) and a controlled stop, not more pumping.
 
-## 6. Implementation (2026-10-14; Simon pulled swing-up forward for testing)
+## 6. Implementation (2026-10-14; swing-up pulled forward for testing)
 
 - `rt::SwingUpRuntime` (`src/runtime/swingup.{h,cpp}`) has phases KICK → PUMP → BALANCE → BRAKE → DAMP_OUT → DONE,
   plus STOPPING. Like the damp runtime, it carries its own aborts; the hand-catch supervisor and its golden tests are
   untouched.
   - **Pumping:** Åström–Furuta with a cap (`swingup.a_pump` 0.75), k_e 1.0, target `swingup.e_ref` +0.3 %, plus cart
-    centring 2 rad/s. The v_max taper and a_max come from the balance PID.
+    centring 2 rad/s. a_max comes from the balance PID; the speed taper goes toward `swingup.v_pump` (0.3 m/s since
+    2026-12-08, when balance.v_max went to 0.42; 0 = the balance PID's v_max).
   - **Hand-over:** |θ_f| < 10° and |θ_f + θ̇/ω₀| < 6°, with the integrator pre-load. Then the balance PID, angle only.
   - **Normal ends:** PUMP ends on energy above +10 %, 40 s, or the operator's Enter, going to DAMP_OUT. BALANCE ends on
     the soft limit, θ_abort, 30 s, or Enter, going to BRAKE → DAMP_OUT. DAMP_OUT runs the same law toward the hanging
@@ -122,7 +125,7 @@ First attempts, kept as lessons:
   reaches the soft limit, a few seconds. The rig's real friction and energy losses may need e_ref or a_pump retuned;
   start conservative.
 
-### Running it (each run needs Simon's go)
+### Running it
 
 `./swingup.sh` gives a checklist; then calibration and homing as in the demo.
 - **The new hazard:** the pendulum sweeps the whole circle around the pivot, with the tip passing the bottom at up to
@@ -132,6 +135,11 @@ First attempts, kept as lessons:
   before reaching in.
 - First run: watch the pumping phase. The energy line should climb to about 1.00 in 15–25 s and the cart should swing
   ±60–100 mm. If the hand-over or the catch fails, the runtime removes the energy by itself.
+
+### Remote (2026-11-03)
+
+`./swingup.sh --remote` runs the balance after the hand-over on the PC (`py/remote_ctrl.py`); the pumping and all
+aborts stay on the Pi. Design, tests and the delay study: `docs/remote.md`, "Remote swing-up".
 
 ## 7. First rig test (2026-10-14, `logs/2026-10-14T11-36-43_balance`, `py/swingup_report.py`)
 
@@ -153,3 +161,30 @@ First attempts, kept as lessons:
   round again. Expect fewer instant soft-limit stops and balances of a few seconds.
 - **The real fix is Stage 2 cart feedback** (position and velocity in the balance law after the hand-over). Without
   it, no catch from a moving cart lasts.
+
+## 8. Rig sessions after the pivot rework (2026-11-03)
+
+The reworked pivot (`docs/stage1_demo.md`, "Rebuild on the new PCB and carriage") loses several times more energy
+per swing, so the tuning of §7 no longer reached the top.
+
+- **`logs/2026-11-03T09-44-23_balance`** (old swing-up defaults, new plant via `--set`): 2 runs, no hand-over in 40 s,
+  peak energy 0.92 and 0.84, cart −53 … +63 mm, |v| ≤ 220 mm/s. Energy balance from `data.csv` (input
+  −a θ̇ cos θ / 2g, with a from v): input 0.08–0.10/s against a loss of 0.07–0.09/s at E 0.8–0.9. The friction model
+  (b/J ⟨θ̇²⟩ + Coulomb ⟨|θ̇|⟩) gives 0.064/s; the old pivot lost about 0.02/s.
+- **Looser limits** (agreed for the next try): `swingup.a_pump` 1.1, `swingup.k_e` 2, `swingup.e_ref` 0.02,
+  `swingup.pump_max` 60. v_max stayed 0.3 m/s: 0.4 fails the soft-limit braking-distance check and the
+  `move.max_speed` guard.
+- **`logs/2026-11-03T09-52-36_balance`:** pumping now reached the top in 17–18 s (4 of 4), but **0 of 4 hand-overs**.
+  The arrivals were at E 0.99–1.015: over the top at 30–70°/s, or turned back at 10–11°. The minimum |u| was 2.9–5.6°
+  against `swingup.u_sw_deg` 3. The cart was at ±50–100 mm, moving at 150–250 mm/s at the top, and all 4 runs ended
+  "soft limit while pumping". At k_e 2 the arrival lands about 0.7–1 % below e_ref.
+- **`logs/2026-11-03T10-02-18_balance`** (`swingup.e_ref` 0.01, `swingup.u_sw_deg` 5): **6 of 6 handed over** after
+  16.6–21 s of pumping (cart −81 … +95 mm). Arrivals at E 1.0008–1.0048; hand-over at |θ| 9.1°, u 1.3–3.8°. Balances
+  2.8, 0.35, 0.36, 0.96, **30 and 30 s** (`swingup.balance_max`). The short ones handed over with the cart at about
+  +52 mm moving at +190 mm/s, and reached the soft limit within 0.35 s. Run 5: RMS θ 0.10°, 0 % saturation. Run 6:
+  RMS θ 1.19°, 22 % saturation and a 1.6 Hz sway, probably a hand on the rod.
+- **These became the defaults** on 2026-11-03: `swingup.a_pump` 1.1, `swingup.k_e` 2, `swingup.e_ref` 0.01,
+  `swingup.u_sw_deg` 5, `swingup.pump_max` 60.
+- **Lesson:** the hand-over needs the arrival energy within about 1 %, and the cart speed at the hand-over decides how
+  long the balance lasts. What came next: the remote swing-up the same afternoon (`docs/remote.md`), then the cart
+  loop and the hand-over speed gate (`docs/stage3_cascade.md`, Stage 3 and 3b).

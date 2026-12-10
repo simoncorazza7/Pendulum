@@ -1,6 +1,6 @@
 # Inverted pendulum (cart-pole): staged PID controller development
 
-You have no prior context; this brief is it. I'm Simon, a mechatronics student continuing a lab rig built for a 2025 bachelor thesis. Scope of this session: Stage 0 (bring-up, audit, identification) and Stage 1 (on-Pi balance PID). Nothing beyond Stage 1. I want to understand and own the design, so explain the reasoning behind your choices. Put derivations in `docs/`, not in long chat messages.
+You have no prior context; this brief is it. This is a lab rig built for a 2025 bachelor thesis, being continued by a mechatronics student. Scope of this session: Stage 0 (bring-up, audit, identification) and Stage 1 (on-Pi balance PID). Nothing beyond Stage 1. The aim is to understand and own the design, so explain the reasoning behind your choices. Put derivations in `docs/`, not in long chat messages.
 
 ## 1. Ground rules
 
@@ -9,9 +9,9 @@ You have no prior context; this brief is it. I'm Simon, a mechatronics student c
    - It points to `CONTROL_BRIEF.md` for detail.
    - Keep it under ~150 lines; other details go in `docs/`.
    - Update it whenever a value or convention is established, and at the end of every session. Future sessions start with zero context.
-2. You cannot see the rig. Never run anything that energises the motor, moves the cart, or arms a controller without my explicit "go" for that specific run.
-   - Before each run, state what moves, which direction, max distance/speed/acceleration, duration, how it ends, and how I abort it.
-   - Before the first motion test, confirm I have a way to cut motor power within reach.
+2. You cannot see the rig. Never run anything that energises the motor, moves the cart, or arms a controller without the operator's explicit "go" for that specific run.
+   - Before each run, state what moves, which direction, max distance/speed/acceleration, duration, how it ends, and how the operator aborts it.
+   - Before the first motion test, confirm the operator has a way to cut motor power within reach.
    - The existing `main` starts homing the moment it launches: the `Axis` constructor calls `home()`, the driver is enabled, and the cart drives toward the right limit switch. Starting it counts as a hardware action.
 3. Ask before any of these:
    - `sudo` or system changes (boot config, kernel parameters, CPU governor, services)
@@ -22,7 +22,7 @@ You have no prior context; this brief is it. I'm Simon, a mechatronics student c
 
    No drive-by refactors.
 4. Git: work on a new branch (e.g. `control-dev`) with small, descriptive commits. Never push anywhere without asking; upstream isn't mine.
-5. Stop at every gate (A, B, C), report, and wait for approval.
+5. Stop at every gate (A, B, C) and report.
 6. If a hardware fact is uncertain, ask me. If it's measurable, design a measurement. Never "fix" existing code on a hunch; show evidence (a test or a log) first.
 7. Use SI units internally (m, s, rad, m/s²). Convert to counts or steps only at the hardware boundary. Put a unit comment on every constant. Log raw integers (counts, steps) next to the SI values.
 
@@ -264,7 +264,7 @@ States: IDLE → ARMED → ENGAGED → STOPPING → IDLE.
   - an encoder fault
   - max run time
   - manual stop
-- **On abort:** controlled stop at a_brake, log the reason, disarm. Re-arming requires the pendulum hanging and the cart re-centred, and re-centring is a move that needs my go.
+- **On abort:** controlled stop at a_brake, log the reason, disarm. Re-arming requires the pendulum hanging and the cart re-centred, and re-centring is a move, so a hardware action.
 - **Interface:** a CLI on the Pi, optionally plus new TCP commands (`ctrlArm`, `ctrlStop`, `ctrlSet`, `ctrlStatus`) that leave the existing commands untouched. Parameters live in a config file with units.
 
 ### Gain design
@@ -282,7 +282,7 @@ Show PD and PID side by side.
 
 ### Hardware sequence
 
-Each step needs my go. My hands stay on the pendulum rod, never near the belt or pulleys.
+Each step is a hardware action. Hands stay on the pendulum rod, never near the belt or pulleys.
 
 1. **Shadow mode.** The controller computes, but the motor is not commanded. I tilt the pendulum by hand around upright. Check the signs and magnitudes of a_cmd (lean toward +x → command toward +x), the estimator, and the engage/abort logic.
 2. **Hanging active-damping test.** Run a damping-only law around the bottom (the input gain sign is flipped there). The swing should die out much faster than open loop and match the simulation. This is a low-risk check of signs, delay, and input gain.

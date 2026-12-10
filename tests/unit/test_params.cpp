@@ -24,7 +24,9 @@ TEST(params_load_from_the_rig_config) {
     CHECK(b.pid.kp > g);
     CHECK_NEAR(b.pid.ki, g * 4 * w0 * w0 * 0.5 * w0 / (w0 * w0), 1e-9);
     CHECK_NEAR(b.sup.theta_abort, 22 * 3.141592653589793 / 180, 1e-12);
-    CHECK(b.sup.axis_a > 4 * b.pid.a_max);                    // Axis cap (15 m/s^2 at 13333/m) far above a_max
+    CHECK(b.sup.axis_a * (1 - b.pid.v_max / b.sup.axis_v) > 1.5 * b.pid.a_max);   // Axis cap at v_max (13.6 m/s^2) well above a_max (7)
+    CHECK_NEAR(b.pid.notch_f, 28.2, 1e-12);                   // on since 2026-12-08 (docs/notch.md, Rig results)
+    CHECK_NEAR(b.pid.notch_q, 2.0, 1e-12);
 
     const rt::DampConfig d = rt::dampFrom(cfg);
     CHECK_NEAR(d.gain, (2 * 0.2 * w0 - cfg.getDouble("plant.bJ")) * g / (w0 * w0), 1e-12);
@@ -40,6 +42,6 @@ TEST(params_reject_a_bad_sign_or_estimator) {
     cfg.set("ctrl.estimator", "magic");
     CHECK_THROWS(rt::balanceFrom(cfg));
     cfg.set("ctrl.estimator", "bdlp1");
-    cfg.set("damp.a_max", "5");                               // above the move.max_accel typo guard
+    cfg.set("damp.a_max", "9");                               // above the move.max_accel typo guard (7)
     CHECK_THROWS(rt::dampFrom(cfg));
 }

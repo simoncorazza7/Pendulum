@@ -2,7 +2,7 @@
 
 All recordings: `pendctl --mode encoder-log` on the real encoder inputs (GPIO10/19, inputs only,
 SCHED_FIFO 85 on core 2, `sudo`), driver off throughout (GPIO24 high before and after every run).
-Simon moved the pendulum by hand. Analysis: `py/encoder_report.py`, `py/fit_swing.py`,
+The pendulum was moved by hand. Analysis: `py/encoder_report.py`, `py/fit_swing.py`,
 `py/pendel/swingfit.py`. Runs are under `logs/` on the PC and the Pi.
 
 ## 0.6a Encoder integrity
@@ -79,7 +79,7 @@ Convention (CLAUDE.md): θ from upright, + when the top leans toward +x (+x = to
 The rod direction pivot→bob is (sin θ, cos θ) in (x, up). Hanging is θ = π; a bob displaced toward +x
 has sin θ > 0 and cos θ < 0, so θ = π − ε: **pushing the hanging bob toward +x lowers θ.**
 
-Simon pushed the hanging bob slowly toward the left switch, held it for ~3 s and released it:
+The hanging bob was pushed slowly toward the left switch, held for ~3 s and released:
 the count fell monotonically by 249 counts (37°) during the push, held at −228 counts (34°) and, after the release,
 swung symmetrically about the start (±33° decaying to ±12° when the recording ended). 27 883 events,
 0 same-type repeats, 0 dropped, max batch 1. All three decoders (original `Encoder`, `EdgeReader`, Python)

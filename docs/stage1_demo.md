@@ -1,9 +1,9 @@
 # Stage 1 demo: the balance session (`./demo.sh`, `pendctl --mode balance`)
 
-Written 2026-10-12 for Simon's supervisor demonstration on Wednesday 2026-10-14, on the current hardware
+Written 2026-10-12 for the supervisor demonstration on Wednesday 2026-10-14, on the current hardware
 (before the new PCB). This is brief §6 hardware step 3, "first closed-loop catches with reduced a_max and
 v_max", packaged as one interactive program run with many catches. It is not Gate C, and it runs ahead of
-Gate B (0.9 is still pending): Simon's call, like hardware steps 1 and 2. Every run on the rig needs his go.
+Gate B (0.9 is still pending), like hardware steps 1 and 2.
 
 ## Running it
 
@@ -23,7 +23,7 @@ The script shows a checklist and waits for `yes`. It then builds `build/pendctl`
 
 What you do and what you see:
 
-1. **Calibration** (driver off). Give the hanging pendulum a 3–8° swing and take your hands off. After about 5 s it prints `calib: accepted`.
+1. **Calibration** (driver off). Give the hanging pendulum a swing of about 20° and take your hands off. It prints `calib: accepted` as the swing passes 18–12°, after about 5–10 s. (Before the 2026-11-02 support bearing: 3–8°; the higher pivot friction now kills small swings within the 3 s fit window.)
 2. **Stop the swing by hand**, let the pendulum hang still, press Enter. **Homing** takes about 25 s:
    - The cart drives at 40 mm/s to the right switch.
    - It then drives to the left switch and prints the measured span. It must say `step mode OK`.
@@ -49,13 +49,13 @@ What you do and what you see:
 | `STOPPING: angle beyond theta_abort` | the pendulum fell (\|θ\| > 22°): failed catch, or let go with a push | as above |
 | `FAILED: track span ...` | the switches were not about 6104 µsteps apart: the step mode is not 1/8 (the loose MS1/MS2 wire) | re-seat or secure the MS wires, restart `./demo.sh` |
 | `FAILED: ... switch found ... mm from where the step count puts it` / `not within 20 mm` | step loss, or the step mode changed during the session | restart (it homes again); look at the run that came before |
-| `FAILED: calibration ...` | no accepted swing fit within 120 s; nothing moved | restart and swing 3–8° with hands off |
+| `FAILED: calibration ...` | no accepted swing fit within 120 s; nothing moved | restart and swing about 20° with hands off |
 
 ## Design and why
 
 **Reduced limits.**
 - a_max = 2.0 m/s² and v_max = 0.3 m/s (`balance.a_max`, `balance.v_max`); they replace `ctrl.a_max` and `ctrl.v_max` in this mode only.
-- The gains are the Gate B draft design: pole placement ω_c = 2ω₀, ζ = 0.7, p = 0.5ω₀, giving Kp 62.8, Ki 96.7, Kd 6.56. BD+LP2 at 20 Hz, Ts 2 ms.
+- The gains are the Gate B draft design: pole placement ω_c = 2ω₀, ζ = 0.7, p = 0.5ω₀, giving Kp 62.8, Ki 96.7, Kd 6.56. BD+LP2 at 20 Hz, Ts 2 ms. (On the 2026-11-02 pivot, ω₀ 4.97, the same design gives Kp 62.78, Ki 97.51, Kd 6.492, and the filter is now 14 Hz.)
 - a_max is 2/3 of the PRIOR value, inside what the 0.10 pulse and damp runs exercised more gently (1 m/s²).
 - v_max 0.3 m/s is 4000 µsteps/s, about 150 rpm.
 
@@ -129,7 +129,7 @@ This gives the operator procedure: a light fingertip hold with the hand still in
 - **Hand-hold behaviour** is unverified on the rig; the first trial shows it.
 - **E-stop:** the rocker switch cuts the Pi too (accepted for the slow tests; a motor-only switch is still to come).
 
-## First rig trial (before the demo; each step needs Simon's go)
+## First rig trial (before the demo)
 
 1. Pi on. Push, `make`, `make test`, then `tests/mock/run_balance_mock.sh` (gpio-mockup; nothing moves).
 2. `./demo.sh` with calibration and homing only, then q at ARMED. The only motion is homing at 40 mm/s plus the centring move. Check the span, the residual swing, and that the cart sits visually in the middle.
@@ -140,7 +140,7 @@ This gives the operator procedure: a light fingertip hold with the hand still in
 
 ## After a mechanical rebuild (new carriage, 2026-10-20)
 
-Values that belong to the old build. Re-check them in this order before the next catch; each motion step needs Simon's go.
+Values that belong to the old build. Re-check them in this order before the next catch.
 
 1. **Wiring and pins.**
    - If wires were re-routed or the new PCB went in, check `pins.*` and that MS1/MS2 are secured.
@@ -151,7 +151,7 @@ Values that belong to the old build. Re-check them in this order before the next
    - Hanging, pushing the bob toward +x must lower θ from 180°, as in the 2026-10-09 hand test.
    - An encoder remounted mirrored flips the sign, and a wrong sign turns the PID into positive feedback.
 3. **Pivot.** If the pivot, bearing, rod or bob changed, re-identify the free swing (`plant.w0`, `bJ`, `coulomb`).
-   The gains are designed from ω₀.
+   The gains are designed from ω₀. The full procedure, with the offset check, is "After a pivot change" below.
 4. **Cart direction and step mode.** A short `--mode move`: +x must go toward the LEFT switch
    (`calib.x_sign = 1`), and the distance must match the ruler at 13333 µsteps/m.
 5. **Track span.** If the carriage changed the travel between the switches, homing fails its span check, safely
@@ -164,7 +164,50 @@ Values that belong to the old build. Re-check them in this order before the next
 8. **The ~28 Hz mode and encoder flickers.** They may change with the carriage. Check the first sessions with
    `py/osc_compare.py` and the flicker count.
 
-## First rig session, 2026-10-12 (`logs/2026-10-12T15-30-52_balance`, Simon ran `./demo.sh`)
+### After a pivot change: re-identify the plant and check the offset (added 2026-11-23)
+
+Any change at the pivot (nut, bearing, shaft, rod, bob) changes its friction and can move the hanging reference. On
+2026-11-20 the pivot nut was loosened in the middle of a watch session (`logs/2026-11-20T14-04-42_balance`). The
+hanging reference moved by about 1.9 counts and the friction changed. From then on `plant.*` and the start-up
+calibration no longer matched the rig, and the upright offset was different.
+
+Work through these steps in order. Every step that moves the cart needs the operator's go. The free swing (step 3)
+only reads the encoder.
+
+1. **Settle the pivot.** Tighten it and leave it in its final position. Any later change makes everything below
+   stale: start again from here.
+2. **The usual checks** from the list above:
+   - the θ sign (step 2);
+   - the track span (step 5): homing prints about 0.445 m (5938 µsteps on 2026-11-02);
+   - a hand-catch session with `./demo.sh`.
+3. **Free swing, motor off.** On the Pi:
+   ```
+   sudo build/pendctl --mode encoder-log --set enc.allow_real_chip=true --set enc.duration=120
+   ```
+   - Release the rod once from about 45° and let it come to rest, then once from about 15°.
+   - Copy the run to the PC (`py/fetch_runs.py`, or `scp`: `docs/02` §6.5). Fit each swing separately:
+     ```
+     .venv/Scripts/python py/fit_swing.py logs/<run> --t0 <s> --t1 <s>
+     ```
+   - It prints ω₀, b/J, the Coulomb term and the stiction band, and saves `swingfit.png`. Compare them with
+     `plant.w0`, `plant.bJ` and `plant.coulomb` in `config/pendctl.conf` (2026-11-02: 4.97 rad/s, 0.054 1/s,
+     0.168 rad/s²). Update the config if they changed. If ω₀ changed, re-check the gains, which are designed from it.
+4. **Start-up calibration.** Check that it still accepts its swing: a 12–18° window, with the decay rate
+   `calib.swing_sigma`. With friction mostly Coulomb, that fixed rate is only an approximation. How to check, and how
+   large the error is on the 2026-11-02 pivot: `docs/calib_bias.md` and `py/calib_bias.py`.
+5. **Watch the upright offset.** Run `./offset.sh watch` (hand catches) and `./offset.sh watch --swingup`. The
+   controller is unchanged; the estimate is only logged. Then, on the PC:
+   - `./offset_sim.sh replay <run>`: the Pi's estimate against the offline replay. The two should agree to about 0.
+   - `./offset_sim.sh centres <run>`: the hanging equilibrium after each swing-up run. The pivot is settled if it
+     (good fits only) spans at most 0.5 count over the session, with no steady trend. On settled pivots the span
+     was 0.21–0.49 count (five sessions, 10-14 to 11-04). A span of 1 count or more, or a steady drift, means the
+     pivot is still moving: fix it and start again from step 1 before judging the offset. On 11-20, after the nut
+     change, it climbed 1.9 counts in steps (−0.75, +0.16, +0.78, +1.11, +1.15).
+6. **Apply the offset only if the per-catch offsets agree within about 0.3 count:** `./offset.sh apply`, or
+   `./offset.sh apply --swingup`. The method, thresholds and results are in
+   [`offset_estimator.md`](offset_estimator.md): §6 for the Pi runtime, §7 for the open items.
+
+## First rig session, 2026-10-12 (`logs/2026-10-12T15-30-52_balance`, run with `./demo.sh`)
 
 From `meta.json` (`data.csv` not yet fetched: the Pi was switched off right after):
 - Homing span 6099 µsteps (expected 6104): 1/8 step, the MS wire held. Seven re-centres, touch errors −11 … +2
@@ -178,7 +221,7 @@ From `meta.json` (`data.csv` not yet fetched: the Pi was switched off right afte
 | 6–8 | 11, 34, 36 s | 1.1–1.6° | 0.27–0.30 m/s (= v_max) | 4–9 % | −138, −138, +139 mm |
 
 - **Runs 2–5:** balanced exactly like the simulation, but they left in 1.3–3.3 s, always toward +x (the left switch). That is either release momentum or a reference offset (trim). The report's drift fit (v0 vs a_d) and its release Δv separate the two.
-- **Runs 6–8:** Simon confirms the cart visibly swayed. `py/sway_study.py` adds the missing rig effects one at a time.
+- **Runs 6–8:** The cart visibly swayed (confirmed at the rig). `py/sway_study.py` adds the missing rig effects one at a time.
   - Extra delay up to 40 ms, input gain ×0.7–2.5, a belt resonance ≥ 12 Hz, and ×10 pivot friction leave the balance as quiet as the model.
   - A belt resonance of 5–8 Hz gives a 5–7 Hz wobble that saturates.
   - Drifting into v_max reproduces the runs 6–8 signature: RMS θ 1.4–3°, \|v\| at 0.30 m/s, about 10 % saturated. A 0.5–2 count reference offset or an input gain of ×0.5 gets it there.
@@ -194,9 +237,9 @@ From `meta.json` (`data.csv` not yet fetched: the Pi was switched off right afte
   - Runs 2–3 give the same from the cart position alone (a_d ≈ +60 mm/s²). This, not release momentum, ended runs 2–5 in 1.3–3.3 s.
   - Proposed: `encoder.trim = −2.1` counts, to be checked first with `./demo.sh --set encoder.trim=-2.1`.
   - One 9 s stretch (run 8, from 10.4 s) had zero drift, with the cart still at +45 mm. This is the quantisation branch effect from `docs/stage1_drift.md`.
-- **Runs 6–8:** between the stretches, the identity residual has sharp steps of 150–200 mm/s, always reversing the drift. These are outside pushes, Simon's hand acting as the position loop; that is why those runs lasted 11–36 s.
+- **Runs 6–8:** between the stretches, the identity residual has sharp steps of 150–200 mm/s, always reversing the drift. These are outside pushes, a hand acting as the position loop; that is why those runs lasted 11–36 s.
 - **Catch transients of runs 1 and 6:** a growing oscillation of about 2 Hz with a_cmd hitting ±2 m/s² for up to 4 s. The residual oscillates by ±400 mm/s, so the hand was still on the rod and fighting the controller. The real hand is stiffer than the "fixed in space" model. Procedure: let go cleanly soon after the beep; if the cart starts buzzing back and forth while you hold, let go at once.
-- **08-58-26:** `homing: switch not found before the give-up position`. The motor power was off (Simon), so the step count ran 0.55 m while the cart stood still, and the session stopped as designed.
+- **08-58-26:** `homing: switch not found before the give-up position`. The motor power was off, so the step count ran 0.55 m while the cart stood still, and the session stopped as designed.
 
 ## Session 2026-10-14 (`logs/2026-10-14T10-20-52_balance`, `--set encoder.trim=-2.1`)
 
@@ -282,3 +325,59 @@ Trim iterations (offset from the quiet stretches, `stage1_report.py balance`; un
 - **`encoder.trim = −1.6`** (today's mean) is now the default.
 - Next for longer untouched runs: a cleaner release, since v0 was +80 … +100 mm/s in runs 1, 4 and 5 (always +x).
   Engage on release is the systematic fix, and Stage 2 cart feedback the real one.
+
+### Does the 28 Hz follow the cart speed? (2026-10-26, `py/osc_speed.py`)
+
+Question: is the oscillation forced by something locked to the cart speed, or is it a mode at one frequency?
+Speed-locked candidates: belt teeth on the motor pulley or the smooth idler (500 per metre, 28 Hz at 56 mm/s), the
+stepper's electrical cycle (417/m, 28 Hz at 67 mm/s) and its full step (1667/m, 28 Hz at 17 mm/s). Data: all 18
+`*_balance` sessions of 10-12 … 10-15 (old carriage), 0.25 s windows, split by supervisor mode and session phase.
+
+| Group | Peaked steady windows ≥ 15 mm/s | Peak frequency per speed bin | Spearman ρ (f vs \|v\|) |
+|---|---|---|---|
+| ENGAGED (loop closed) | 167 | 28.1–28.4 Hz at 30–110 mm/s; 29.2 at 15–30 | −0.44 |
+| Open-loop moves (homing, re-centre; no controller) | 154 | 28.3–28.6 Hz at 15–110 mm/s | 0.07 (p = 0.39) |
+| Swing-up | 259 | 27.8–28.2 Hz at 5–300 mm/s | −0.11 |
+
+- **A fixed mode, not a speed-locked forcing.** From 15 to 110 mm/s the belt-tooth frequency sweeps 8–55 Hz while
+  the peak stays at 28 Hz. 0–2 % of the peaked open-loop and swing-up windows lie on the belt-tooth line.
+- **It exists without the controller.** Open-loop moves show it too, small (90th percentile 0.2–0.4 counts), so the
+  loop amplifies a mechanical mode rather than creating it. This agrees with the est_fc 14 result.
+- **Order spectrum** (767 constant-speed 1 s open-loop windows, dB above each spectrum's 15 Hz running median): full
+  step 1667/m **+7.7 dB** (the driver's full-step ripple reaches the encoder), belt teeth 500/m −0.4 dB, electrical
+  417/m +0.6 dB. The smooth idler leaves no trace.
+- **No amplitude bump** where the tooth line crosses 28 Hz: ENGAGED 45–60 mm/s gives 0.26 / 0.45 counts (median /
+  90th percentile) against 0.24–0.25 / 0.39–0.43 on either side. Open-loop moves spend almost no time at 45–60 mm/s.
+  Slow ENGAGED windows (15–30 mm/s) peak slightly higher (29–31 Hz), where the full-step line crosses 28–33 Hz.
+- **Consequence:** a toothed idler will not remove the 28 Hz. The remaining suspects all need the driver holding
+  (the motor-off tap test gave no ring): the motor on its rubber isolators (thesis), the belt span's stiffness against
+  the cart mass, cart rocking, the encoder bracket. Discriminating test (needs a go): tap the cart with the driver
+  enabled and holding, no steps, encoder logged.
+- The new carriage (10-20) may have moved the mode. Rerun `py/osc_speed.py logs/<new runs>` on its first sessions.
+
+## Rebuild on the new PCB and carriage (2026-11-02)
+
+The rig was rebuilt on the new carrier PCB and the new carriage. The PCB test script was logged for stage C only
+(2026-10-30); stages D and E and a step-by-step re-commissioning were not logged. What the sessions show:
+
+- **Pivot friction.** An extra support bearing had been added on the encoder shaft. Free swing
+  `logs/2026-11-02T15-27-20_encoder-log`: 43° to rest in 16 s with a linear decay, Coulomb 0.31 rad/s² (27× the old
+  pivot), stiction ±4.4 counts. The start-up calibration never accepted, and no `calib.swing_sigma` or `plant.w0`
+  passed on replay (rms 5–10 counts). Decision: fix the bearing first, then re-identify.
+- **After the bearing was realigned** (`logs/2026-11-02T15-43-11_encoder-log`, `py/fit_swing.py --t0 2 --t1 29`):
+  43° to rest in ~27 s, **ω₀ 4.97 rad/s, b/J 0.054 1/s, Coulomb 0.168 rad/s²** (14× the old pivot). The calibration
+  replay accepts at 12–18° with ω₀ 4.97 and `calib.swing_sigma` 0.12. In simulation (`py/catch_study.py` plant) no
+  catch fell, but runs reached the soft limit sooner (3–4.6 s against 4–10 s).
+- **First catches** (`logs/2026-11-02T15-52-23_balance`, the new values passed with `--set`): calibration accepted
+  (se 0.03); homing span **5938 µsteps** (−2.7 % against the configured 6104, inside `balance.span_tol`, and
+  consistent with 1/8 step); switch-touch errors 0 and 1. Three catches: 2.8 s, **60 s** (`sup.max_run_time`) and
+  16.4 s. So the θ sign and the combined loop are right on the new hardware.
+- **Defaults** (2026-11-03): `plant.w0` 4.97, `plant.bJ` 0.054, `plant.coulomb` 0.168, `calib.swing_sigma` 0.12
+  (start-up swing about 20°), `encoder.trim` 0. The first remote session (`logs/2026-11-03T14-32-03_balance`,
+  `docs/remote.md`) measured a trim residual of +0.08 counts, so trim 0 holds. The residual was +1.2 to +1.4 counts
+  the next morning (`docs/stage3_cascade.md`, Stage 3b): it is not stable from day to day.
+- **The ~28 Hz mode is still there** (checked 2026-11-19, `py/osc_speed.py` on `2026-11-02T15-52-23`,
+  `2026-11-03T10-02-18` and `2026-11-04T10-16-08`): peaks at 28.1–28.6 Hz in open-loop moves and 27.8–28.1 Hz in
+  swing-up, but no peaked window while balancing (1523 windows, `ctrl.est_fc` 14 Hz).
+
+Swing-up on the new hardware: `docs/swingup_notes.md` §8.

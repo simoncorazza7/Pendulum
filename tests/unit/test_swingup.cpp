@@ -1,5 +1,5 @@
 // Energy-based swing-up (rt::SwingUpRuntime) on the simulated rig: identified plant with Coulomb friction,
-// switches 6104 usteps apart (0.458 m), hard stops 15 mm beyond, rig config (balance gains, est_fc, limits).
+// switches 5788 usteps apart (0.434 m), hard stops 15 mm beyond, rig config (balance gains, est_fc, limits).
 
 #include <algorithm>
 #include <cmath>
@@ -21,8 +21,8 @@ const double kTs = 0.002;
 
 hw::SimHwParams swingSim() {
     hw::SimHwParams p;
-    const double span = 6104 / 13333.0;
-    p.w0 = 4.931; p.bJ = 0.024; p.coulomb = 0.0117;
+    const double span = 5788 / 13333.0;
+    p.w0 = 4.97; p.bJ = 0.054; p.coulomb = 0.168;    // pivot of 2026-11-02 (config plant.*)
     p.axis_a = 400000.0 / (2 * 13333.0); p.axis_v = 120000.0 / (2 * 13333.0);
     p.pos_switch_right = 1000;
     p.pos_switch_left = 1000 + span * 13333.0;
@@ -58,11 +58,12 @@ rt::SwingUpConfig rigSwing(const hw::SimHwParams& p) {
     c.calib.c_bottom = 12.37 - std::floor(12.37 + 2400.0);   // the hanging start: SimHw counts begin at 0
     c.calib.pos_center = p.truth.pos_center;
     c.e_ref = 0.003;            // SimHw loses less energy on the last approach than the rig (config is rig-tuned)
+    c.coast = 0.0;              // the plain pumping law (the coast has its own test, with the e_ref it needs)
     return c;
 }
 
 double swingDeg(const hw::SimHw& sim) {   // amplitude estimate from energy: angle from hanging at the turning point
-    const double w2 = 4.931 * 4.931;
+    const double w2 = 4.97 * 4.97;
     const double E = 0.5 * sim.thetadot() * sim.thetadot() + w2 * (std::cos(sim.theta()) - 1);
     const double c = std::clamp(-E / w2 - 1, -1.0, 1.0);   // cos A at the turning point
     return std::acos(c) * 180 / kPi;
@@ -92,7 +93,9 @@ TEST(swingup_pumps_hands_over_balances_and_brings_it_down) {
 TEST(swingup_too_much_energy_is_removed) {
     const hw::SimHwParams p = swingSim();
     rt::SwingUpConfig c = rigSwing(p);
-    c.e_ref = 0.3;                               // aims 30 % above upright: must trip e_abort (10 %)
+    c.e_ref = 0.3;                               // aims 30 % above upright: must trip e_abort ...
+    c.e_abort = 0.015;                           // ... set low: with the 11-02 pivot friction the pumping tops out near
+                                                 // +2 % before the cart reaches the soft limit (rig 09-52-36: 1.04-1.05)
     c.theta_sw = 0.0;                            // and never hand over
     SwingRun r(c, p);
     r.until(60000, [&](int) { return r.rt.done(); });
@@ -133,10 +136,73 @@ TEST(swingup_operator_go_removes_energy_and_quit_stops_hard) {
 
 TEST(swingup_params_from_config) {
     const rt::SwingUpConfig c = rt::swingUpFrom(Config::fromFile("config/pendctl.conf"));
-    CHECK_NEAR(c.a_pump, 0.75, 1e-12);
-    CHECK_NEAR(c.pid.a_max, 2.0, 1e-12);                      // the balance session's reduced limits
+    CHECK_NEAR(c.a_pump, 1.1, 1e-12);
+    CHECK_NEAR(c.pid.a_max, 7.0, 1e-12);                      // the balance session's limits (Stage 0.9: 70 %)
     CHECK_NEAR(c.theta_sw * 180 / kPi, 10.0, 1e-9);
     CHECK(c.e_abort > c.e_ref);
+    CHECK_NEAR(c.coast * 180 / kPi, 60.0, 1e-9);              // final-approach coast on since 2026-12-05
+    CHECK_NEAR(c.coast_e, 0.98, 1e-12);
+    CHECK_NEAR(c.pid.v_max, 0.42, 1e-12);                     // balancing (Stage 0.9: 70 % of 0.6 m/s)
+    CHECK_NEAR(c.v_pump, 0.3, 1e-12);                         // pumping keeps the speed cap it was tuned at
+    Config bad = Config::fromFile("config/pendctl.conf");
+    bad.setFromAssignment("swingup.v_pump=0.5");              // above balance.v_max
+    CHECK_THROWS(rt::swingUpFrom(bad));
+    bad.setFromAssignment("swingup.v_pump=-0.1");
+    CHECK_THROWS(rt::swingUpFrom(bad));
+}
+
+// swingup.v_pump caps KICK / PUMP / DAMP_OUT only: with it at the old 0.3 and balance.v_max at 0.42, the pumping
+// phase never exceeds 0.3 m/s by more than the taper's overshoot, and the hand-over still comes.
+TEST(swingup_v_pump_caps_pumping_only) {
+    const hw::SimHwParams p = swingSim();
+    const rt::SwingUpConfig c = rigSwing(p);
+    CHECK(c.v_pump > 0 && c.v_pump < c.pid.v_max);
+    SwingRun r(c, p);
+    double vpump = 0;
+    r.until(60000, [&](int) {
+        if (r.rt.phase() == rt::SwingPhase::Pump) vpump = std::max(vpump, std::fabs(r.sim.v()));
+        return r.rt.phase() == rt::SwingPhase::Balance;
+    });
+    CHECK(r.rt.phase() == rt::SwingPhase::Balance);
+    CHECK(vpump < c.v_pump + 0.02);
+    std::cout << "    v_pump " << c.v_pump << ", v_max " << c.pid.v_max << ": peak |v| while pumping " << vpump
+              << " m/s, hand-over at " << r.ticks * kTs << " s\n";
+}
+
+// Final-approach coast (swingup.coast_deg): while pumping, once the energy is >= coast_e and |theta_f| < coast,
+// the command is the centring alone (no pumping term); the run still hands over and balances on SimHw.
+TEST(swingup_final_approach_coast_centres_only) {
+    const hw::SimHwParams p = swingSim();
+    rt::SwingUpConfig c = rigSwing(p);
+    c.coast = 60 * kPi / 180;
+    c.e_ref = 0.013;            // the energy the coast needs is added at the bottom (rigSwing's 0.003 + 0.01)
+    SwingRun r(c, p);
+    int coasting = 0, other = 0;
+    double worst = 0;
+    for (int k = 0; k < 60000 && !r.rt.done(); ++k) {
+        const hw::Sample s = r.sim.read();
+        const rt::SwingRecord rec = r.rt.tick(r.sim, s, false);
+        if (rec.phase == static_cast<int>(rt::SwingPhase::Pump)) {
+            const double centring = -c.kx * rec.x - c.kv * rec.v;
+            if (rec.energy >= c.coast_e && std::fabs(rec.theta_f) < c.coast && std::fabs(centring) < 0.5 &&
+                std::fabs(rec.v) < 0.2) {          // inside the caps: the command is exactly the centring
+                ++coasting;
+                worst = std::max(worst, std::fabs(rec.a_cmd - centring));
+            } else if (rec.energy < c.coast_e) {
+                ++other;
+            }
+        }
+        r.sim.advance(kTs);
+        r.max_x = std::max(r.max_x, std::fabs(r.sim.x()));
+    }
+    std::cout << "    coast: " << coasting << " coasting ticks, |a - centring| max " << worst << ", hand-over "
+              << r.rt.handoverTime() << " s, balanced " << r.rt.balanceTime() << " s, max |x| " << r.max_x * 1e3
+              << " mm\n";
+    CHECK(coasting > 50);
+    CHECK(other > 1000);
+    CHECK(worst < 1e-9);
+    CHECK(r.rt.handedOver());
+    CHECK(r.rt.balanceTime() > 1.0);
 }
 
 // The whole swing-up session: calibrate, home, READY, the operator's go, swing-up + hand-over + energy out,
@@ -146,8 +212,9 @@ TEST(session_swingup_mode_home_ready_swing_quit) {
     Config cfg = Config::fromFile("config/pendctl.conf");
     cfg.setFromAssignment("balance.swingup=true");
     cfg.setFromAssignment("swingup.e_ref=0.003");                 // SimHw energy losses (see rigSwing)
+    cfg.setFromAssignment("swingup.coast_deg=0");                 // the plain pumping law (see rigSwing)
     rt::Session ses(rt::sessionFrom(cfg));
-    hw::SimHw sim(p, kPi - 0.14, 0.0, 0.03);
+    hw::SimHw sim(p, kPi - 0.31, 0.0, 0.03);       // 18 deg calibration swing
     bool ready = false, limit = false;
     double max_x = 0;
     auto tick = [&] {
